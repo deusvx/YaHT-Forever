@@ -675,6 +675,22 @@ local L = {
 ["When you fire %s, its icon shows next to the bar: grey, with a clock sweep and a countdown, for its 15 second cooldown. When it is ready again the icon lights up for a moment, then goes away. Only for a hunter who has it."] = "Wenn du %s abfeuerst, erscheint das Symbol neben der Leiste: grau, mit Uhrzeiger und Countdown, für die 15 Sekunden Abklingzeit. Ist der Schuss wieder bereit, leuchtet das Symbol kurz auf und verschwindet. Nur für Jäger, die ihn haben.",
 ["A reminder: the %s icon shows next to the bar only while you do NOT have it on, and goes the moment you cast it. In a fight the game hides your buffs, so there it goes by what was seen before the fight and by your own cast. Only for a hunter who has it."] = "Eine Erinnerung: Das Symbol von %s erscheint neben der Leiste nur, solange du sie NICHT aktiv hast, und verschwindet, sobald du sie wirkst. Im Kampf verbirgt das Spiel deine Stärkungszauber; dort zählt, was vor dem Kampf gesehen wurde, und dein eigener Zauber. Nur für Jäger, die sie haben.",
 ["%s missing"] = "%s fehlt",
+["No aspect: not in cities and inns"] = "Kein Aspekt: nicht in Städten und Gasthäusern",
+["Out of a fight, the no-aspect warning stays away while you are resting: in a city or an inn. In a fight it still shows."] = "Außerhalb eines Kampfes bleibt die Warnung ohne Aspekt aus, solange du dich erholst: in einer Stadt oder einem Gasthaus. Im Kampf erscheint sie weiterhin.",
+["No aspect: not on a flight"] = "Kein Aspekt: nicht im Flug",
+["The no-aspect warning stays away while you ride a flight path."] = "Die Warnung ohne Aspekt bleibt aus, solange du auf einer Flugroute unterwegs bist.",
+["Not in cities and inns"] = "Nicht in Städten und Gasthäusern",
+["Out of a fight, the reminder stays away while you are resting: in a city or an inn. In a fight it still shows."] = "Außerhalb eines Kampfes bleibt die Erinnerung aus, solange du dich erholst: in einer Stadt oder einem Gasthaus. Im Kampf erscheint sie weiterhin.",
+["Not on a flight"] = "Nicht im Flug",
+["The reminder stays away while you ride a flight path."] = "Die Erinnerung bleibt aus, solange du auf einer Flugroute unterwegs bist.",
+["No aspect: size"] = "Kein Aspekt: Größe",
+["How big the badge grows while it warns that you have no aspect, in percent of its usual size."] = "Wie groß das Abzeichen wird, während es warnt, dass du keinen Aspekt hast, in Prozent seiner üblichen Größe.",
+["No aspect: words"] = "Kein Aspekt: Worte",
+["The words above the badge while it warns. Write your own, or leave the box empty for no words."] = "Die Worte über dem Abzeichen, während es warnt. Schreib deine eigenen oder lass das Feld leer für keine Worte.",
+["Words above it"] = "Worte darüber",
+["The words above the reminder. Write your own, or leave the box empty for no words."] = "Die Worte über der Erinnerung. Schreib deine eigenen oder lass das Feld leer für keine Worte.",
+["No Trueshot Aura"] = "Keine Aura des Volltreffers",
+["With the %s talent, your Serpent Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for those 15 seconds, from the moment you cast Serpent Sting. Only for a hunter who has the talent."] = "Mit dem Talent %s gibt dir dein Schlangenbiss 15 Sekunden, in denen dein Mana auch beim Wirken zurückkommt. Das Symbol zeigt diese 15 Sekunden, ab dem Moment, in dem du Schlangenbiss wirkst. Nur für Jäger, die das Talent haben.",
 }
 
 YaHT.L = L

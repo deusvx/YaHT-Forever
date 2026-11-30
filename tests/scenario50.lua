@@ -127,7 +127,6 @@ do
   C_Spell.GetSpellCooldown = oldCD
   local pa = YaHT.optionsTable.args.alerts.args.procspage.args
   assert(pa.raptorpage.args.raptorafter and pa.mongoosepage.args.mongooseafter, "each page should have the switch for it")
-  assert(YaHT:IsNew("key", "raptorafter") and YaHT:IsNew("key", "mongooseafter"), "made new, so marked New")
   assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
 end
 -- switched off: nothing

@@ -45,8 +45,9 @@ A port of Aviana's classic **YaHT** (Yet another Hunter Timer). **Original proje
   running down to the swing, then its cooldown.
 - **Quick Shots:** with Deadly Aspects talented, shows while the haste lasts.
 - **Quick Strikes:** its melee twin, from Aspect of the Beast.
-- **Sniper Shot and Trueshot Aura:** for Marksmanship. Sniper Shot's cooldown after you fire it, and
-  a reminder that shows only while Trueshot Aura is not on.
+- **Sniper Shot, Rapid Recuperation and Trueshot Aura:** for Marksmanship. Sniper Shot's cooldown
+  after you fire it, Rapid Recuperation for the 15 seconds after your Serpent Sting, and a reminder
+  that shows only while Trueshot Aura is not on.
 - **Rapid Fire and your racial:** show while they last. Your race's active is recognised automatically.
 - **Summon Hawk:** each hawk that is out, with its 18 seconds running down and the seconds left. It
   turns red under 6 seconds: time to summon again before you spend the shared cooldown on Arcane

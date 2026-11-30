@@ -186,11 +186,12 @@ local where
 for _, r in ipairs(M.rows) do if r.item and r.item.custom == "section" then where = r.item.text end end
 assert(where and where:find("Warnings", 1, true) and where:find("Pet", 1, true) and not where:find("Alerts", 1, true), "search should file Pet under Warnings: "..tostring(where))
 M.Show("home")
--- everything fits in the list, also with the nine proc pages open
+-- everything fits in the list, also with the proc pages open (Sniper Shot, Trueshot Aura and Rapid
+-- Recuperation are listed only for a hunter who has them: this one has not)
 M.Show("alerts/procspage/mongoosepage") list()
 local rows, low = 0, 0
 for _, b in ipairs(f.nav) do if b.shown then rows = rows + 1 low = low + b.rowH end end
-assert(rows == 34 and low + 16 <= 700 - 50 - 10 + 1, "the list doesn't fit: "..rows.." rows, "..low.." high")
+assert(rows == 32 and low + 16 <= 700 - 50 - 10 + 1, "the list doesn't fit: "..rows.." rows, "..low.." high")
 
 -- WHAT I CHANGED: empty to start with, then everything that is off its default, each once
 YaHT.db:ResetProfile() db = YaHT.db.profile

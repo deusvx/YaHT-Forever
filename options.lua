@@ -25,9 +25,9 @@ end
 
 -- The three looks. Each says what is on: Minimal is just the bar, Clean adds the icons, Flashy is
 -- everything with every effect. They never touch size, position, colours or the countdown.
-local LOOK_ICONS = {"sniper", "trueshot", "raptor", "bestial", "mongoose", "quickshots", "quickstrikes", "rapidfire", "racial", "aspect", "hawk", "ammo", "feign"}
+local LOOK_ICONS = {"sniper", "trueshot", "recup", "raptor", "bestial", "mongoose", "quickshots", "quickstrikes", "rapidfire", "racial", "aspect", "hawk", "ammo", "feign"}
 local LOOK_WARNINGS = {"pet", "meleerange", "melee"}
-local LOOK_POLISH = {"procpolish", "snipericonpolish", "trueshoticonpolish", "raptoriconpolish", "bestialiconpolish", "mongooseiconpolish", "quickshotsiconpolish", "quickstrikesiconpolish", "rapidfireiconpolish", "racialiconpolish",
+local LOOK_POLISH = {"procpolish", "snipericonpolish", "recupiconpolish", "trueshoticonpolish", "raptoriconpolish", "bestialiconpolish", "mongooseiconpolish", "quickshotsiconpolish", "quickstrikesiconpolish", "rapidfireiconpolish", "racialiconpolish",
 	"aspectpolish", "hawkpolish", "hawkiconpolish"}
 local function Look(t, icons, warnings, polish)
 	for _, key in ipairs(LOOK_ICONS) do t[key] = icons end
@@ -89,8 +89,8 @@ local TAB_KEYS = {
 		"hawkpoint", "hawkrelpoint", "hawkx", "hawky", "hawkshape", "hawkglowcolor", "hawkown", "hawkownset",
 		"hawkiconsize", "hawkiconalpha", "hawkiconglow", "hawkiconpulse", "hawkiconsound", "hawkiconpolish"},
 	aspect = {"aspecthit", "aspectpackalert", "aspectcheetahalert", "aspectshoutsize", "aspectshoutpoint", "aspectshoutrelpoint", "aspectshoutx", "aspectshouty", "aspect", "aspectwhen", "aspectpos", "aspectsize", "aspectalpha", "aspectpolish", "aspectshape", "aspectwarnspeed", "aspectspeedalways",
-		"aspectwarnnone", "aspectnonebig", "aspecthint", "aspectsound", "aspectpoint", "aspectrelpoint", "aspectx", "aspecty"},
-	procs = {"sniper", "sniperpos", "snipernumbers", "snipersoundat", "sniperglowcolor", "sniperpoint", "sniperrelpoint", "sniperx", "snipery", "sniperown", "sniperownset", "snipericonsize", "snipericonalpha", "snipericonglow", "snipericonpulse", "snipericonsound", "snipericonpolish", "snipericonshape", "trueshot", "trueshotpos", "trueshotnumbers", "trueshotsoundat", "trueshotglowcolor", "trueshotpoint", "trueshotrelpoint", "trueshotx", "trueshoty", "trueshotown", "trueshotownset", "trueshoticonsize", "trueshoticonalpha", "trueshoticonglow", "trueshoticonpulse", "trueshoticonsound", "trueshoticonpolish", "trueshoticonshape", "raptor", "raptorpos", "raptorafter", "mongooseafter", "raptornumbers", "raptorsoundat", "raptorglowcolor", "raptorpoint", "raptorrelpoint", "raptorx", "raptory", "raptorown", "raptorownset", "raptoriconsize", "raptoriconalpha", "raptoriconglow", "raptoriconpulse", "raptoriconsound", "raptoriconpolish", "raptoriconshape", "bestialsoundat", "mongoosesoundat", "quickshotssoundat", "quickstrikessoundat", "rapidfiresoundat", "racialsoundat", "mongoosenumbers", "quickshotsnumbers", "quickstrikesnumbers", "rapidfirenumbers", "racialnumbers", "bestial", "bestialpos", "bestialnumbers", "bestialcooldown", "bestialglowcolor", "bestialpoint", "bestialrelpoint", "bestialx", "bestialy", "bestialown", "bestialownset",
+		"aspectwarnnone", "aspectnonebig", "aspectnonesize", "aspectnonetext", "aspectnonecity", "aspectnoneflight", "aspecthint", "aspectsound", "aspectpoint", "aspectrelpoint", "aspectx", "aspecty"},
+	procs = {"recup", "recuppos", "recupnumbers", "recupsoundat", "recupglowcolor", "recuppoint", "recuprelpoint", "recupx", "recupy", "recupown", "recupownset", "recupiconsize", "recupiconalpha", "recupiconglow", "recupiconpulse", "recupiconsound", "recupiconpolish", "recupiconshape", "trueshottext", "trueshotcity", "trueshotflight", "sniper", "sniperpos", "snipernumbers", "snipersoundat", "sniperglowcolor", "sniperpoint", "sniperrelpoint", "sniperx", "snipery", "sniperown", "sniperownset", "snipericonsize", "snipericonalpha", "snipericonglow", "snipericonpulse", "snipericonsound", "snipericonpolish", "snipericonshape", "trueshot", "trueshotpos", "trueshotnumbers", "trueshotsoundat", "trueshotglowcolor", "trueshotpoint", "trueshotrelpoint", "trueshotx", "trueshoty", "trueshotown", "trueshotownset", "trueshoticonsize", "trueshoticonalpha", "trueshoticonglow", "trueshoticonpulse", "trueshoticonsound", "trueshoticonpolish", "trueshoticonshape", "raptor", "raptorpos", "raptorafter", "mongooseafter", "raptornumbers", "raptorsoundat", "raptorglowcolor", "raptorpoint", "raptorrelpoint", "raptorx", "raptory", "raptorown", "raptorownset", "raptoriconsize", "raptoriconalpha", "raptoriconglow", "raptoriconpulse", "raptoriconsound", "raptoriconpolish", "raptoriconshape", "bestialsoundat", "mongoosesoundat", "quickshotssoundat", "quickstrikessoundat", "rapidfiresoundat", "racialsoundat", "mongoosenumbers", "quickshotsnumbers", "quickstrikesnumbers", "rapidfirenumbers", "racialnumbers", "bestial", "bestialpos", "bestialnumbers", "bestialcooldown", "bestialglowcolor", "bestialpoint", "bestialrelpoint", "bestialx", "bestialy", "bestialown", "bestialownset",
 		"bestialiconsize", "bestialiconalpha", "bestialiconglow", "bestialiconpulse", "bestialiconsound", "bestialiconpolish", "bestialiconshape",
 		"procshape", "mongooseiconshape", "quickshotsiconshape", "quickstrikesiconshape", "rapidfireiconshape", "racialiconshape", "procpolish", "mongooseiconpolish", "quickshotsiconpolish", "quickstrikesiconpolish", "rapidfireiconpolish", "racialiconpolish", "procsize", "procalpha", "procglow", "procpulse", "procsound", "mongoosecooldown", "mongoose", "mongoosepos", "mongooseglowcolor", "mongoosepoint", "mongooserelpoint", "mongoosex", "mongoosey", "quickshots", "quickstrikes", "quickshotspos", "quickstrikespos", "quickshotsglowcolor", "quickstrikesglowcolor", "quickshotspoint", "quickstrikespoint", "quickshotsrelpoint", "quickstrikesrelpoint", "quickshotsx", "quickstrikesx", "quickshotsy", "quickstrikesy", "rapidfire", "rapidfirepos", "rapidfireglowcolor", "rapidfirepoint", "rapidfirerelpoint", "rapidfirex", "rapidfirey", "racial", "racialpos", "racialglowcolor", "racialpoint", "racialrelpoint", "racialx", "racialy",
 		"mongooseown", "mongooseownset", "mongooseiconsize", "mongooseiconalpha", "mongooseiconglow", "mongooseiconpulse", "mongooseiconsound", "quickshotsown", "quickstrikesown", "quickshotsownset", "quickstrikesownset", "quickshotsiconsize", "quickstrikesiconsize", "quickshotsiconalpha", "quickstrikesiconalpha", "quickshotsiconglow", "quickstrikesiconglow", "quickshotsiconpulse", "quickstrikesiconpulse", "quickshotsiconsound", "quickstrikesiconsound", "rapidfireown", "rapidfireownset", "rapidfireiconsize", "rapidfireiconalpha", "rapidfireiconglow", "rapidfireiconpulse", "rapidfireiconsound", "racialown", "racialownset", "racialiconsize", "racialiconalpha", "racialiconglow", "racialiconpulse", "racialiconsound"},
@@ -403,6 +403,7 @@ function YaHT:CreateConfig()
 	local tranq = YaHT.GetSpellName(19801) or "Tranquilizing Shot"
 	local raptor = YaHT.GetSpellName(2973) or "Raptor Strike"
 	local sniper = "Sniper Shot" -- (new in Forever: no number to ask its name by)
+	local recup = YaHT.GetSpellName(1223987) or "Rapid Recuperation"
 	local trueshot = YaHT.GetSpellName(19506) or "Trueshot Aura"
 	local function meleeOff() return not YaHT.db.profile.melee end
 	local function raptorOff() local p = YaHT.db.profile return not p.melee or not p.meleeraptor end
@@ -429,7 +430,7 @@ function YaHT:CreateConfig()
 	local rapidfire = YaHT.GetSpellName(3045) or "Rapid Fire"
 	local bestial = YaHT.GetSpellName(19574) or "Bestial Wrath"
 	local hasLCG = function() return LibStub and LibStub("LibCustomGlow-1.0", true) end
-	local function procsOff() local p = YaHT.db.profile return not (p.bestial or p.mongoose or p.quickshots or p.quickstrikes or p.rapidfire or p.racial or p.raptor or p.sniper or p.trueshot) end
+	local function procsOff() local p = YaHT.db.profile return not (p.bestial or p.mongoose or p.quickshots or p.quickstrikes or p.rapidfire or p.racial or p.raptor or p.sniper or p.trueshot or p.recup) end
 	-- the glow and pulse choices, used by the shared look and by an icon's own look
 	local function glowValues()
 		local v = {NONE = L["None"], HALO = L["Soft halo"], RING = L["Bright ring"],
@@ -450,13 +451,13 @@ function YaHT:CreateConfig()
 	local PULSE_SORTING = {"NONE", "BREATHE", "GROW", "HEARTBEAT", "FLASH"}
 	local OWN_LOOK = {"size", "alpha", "glow", "pulse", "sound", "polish", "shape"}
 	-- every "Shape" setting there is (the "Round icons" switch on the Home and Alerts pages sets them all)
-	YaHT.shapeKeys = {"procshape", "snipericonshape", "trueshoticonshape", "raptoriconshape", "bestialiconshape", "mongooseiconshape", "quickshotsiconshape", "quickstrikesiconshape", "rapidfireiconshape", "racialiconshape",
+	YaHT.shapeKeys = {"procshape", "snipericonshape", "recupiconshape", "trueshoticonshape", "raptoriconshape", "bestialiconshape", "mongooseiconshape", "quickshotsiconshape", "quickstrikesiconshape", "rapidfireiconshape", "racialiconshape",
 		"aspectshape", "hawkshape"}
 	local SHAPE_VALUES = {SQUARE = L["Square"], CIRCLE = L["Circle"]}
 	local SHAPE_SORTING = {"SQUARE", "CIRCLE"}
 	local SHAPE_DESC = L["Square: the icon with a rim and a timer line under it. Circle: the icon cut round inside a ring, and the ring runs down as the timer."]
 	-- every "Polished look" setting there is (the one switch on the Home and Alerts pages sets them all)
-	YaHT.polishKeys = {"trackerpolish", "procpolish", "snipericonpolish", "trueshoticonpolish", "raptoriconpolish", "bestialiconpolish", "mongooseiconpolish", "quickshotsiconpolish", "quickstrikesiconpolish", "rapidfireiconpolish", "racialiconpolish",
+	YaHT.polishKeys = {"trackerpolish", "procpolish", "snipericonpolish", "recupiconpolish", "trueshoticonpolish", "raptoriconpolish", "bestialiconpolish", "mongooseiconpolish", "quickshotsiconpolish", "quickstrikesiconpolish", "rapidfireiconpolish", "racialiconpolish",
 		"aspectpolish", "hawkpolish", "hawkiconpolish"}
 	local SQUARE_POLISH = L["A bevelled frame with fine edges in place of the flat rim, a soft light on the icon and a shadow under it. Off: the standard look, a plain flat rim."]
 
@@ -472,8 +473,9 @@ function YaHT:CreateConfig()
 				desc = L["Anywhere: unlock the bar (/yaht unlock) and drag the icon where you want it."],
 				type = "select",
 				order = 3,
-				values = {ABOVE = L["Above the bar"], LEFT = L["Left of the bar"], RIGHT = L["Right of the bar"], FREE = L["Anywhere (drag it)"]},
-				sorting = {"ABOVE", "LEFT", "RIGHT", "FREE"},
+				values = {ABOVE = L["Above the bar"], TOPLEFT = L["Top left of the bar"], TOPRIGHT = L["Top right of the bar"],
+					LEFT = L["Left of the bar"], RIGHT = L["Right of the bar"], FREE = L["Anywhere (drag it)"]},
+				sorting = {"ABOVE", "TOPLEFT", "TOPRIGHT", "LEFT", "RIGHT", "FREE"},
 				disabled = off,
 			},
 			[key .. "glowcolor"] = {
@@ -614,6 +616,9 @@ function YaHT:CreateConfig()
 		}),
 		rapidfirepage = procPage("rapidfire", rapidfire,
 			string.format(L["Shows while %s lasts (15 seconds), from the moment you cast it."], rapidfire), 3),
+		recup = {name = recup, type = "toggle", order = 13.6, hidden = function() return not (YaHT.RecupKnown and YaHT.RecupKnown()) end},
+		recuppage = procPage("recup", recup,
+			string.format(L["With the %s talent, your Serpent Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for those 15 seconds, from the moment you cast Serpent Sting. Only for a hunter who has the talent."], recup), 3.6),
 		sniperpage = procPage("sniper", sniper,
 			string.format(L["When you fire %s, its icon shows next to the bar: grey, with a clock sweep and a countdown, for its 15 second cooldown. When it is ready again the icon lights up for a moment, then goes away. Only for a hunter who has it."], sniper), 3.2),
 		trueshotpage = procPage("trueshot", trueshot,
@@ -652,7 +657,7 @@ function YaHT:CreateConfig()
 			end,
 		}
 	end
-	for _, key in ipairs({"bestial", "mongoose", "raptor", "quickshots", "quickstrikes", "rapidfire", "sniper", "trueshot", "racial"}) do
+	for _, key in ipairs({"bestial", "mongoose", "raptor", "quickshots", "quickstrikes", "rapidfire", "sniper", "trueshot", "recup", "racial"}) do
 		local args = procsArgs[key .. "page"].args
 		-- its size, among the basics: the shared size until you change it here
 		args[key .. "size"] = {
@@ -735,6 +740,16 @@ function YaHT:CreateConfig()
 	for _, key in ipairs({"sniper", "trueshot"}) do
 		local args = procsArgs[key .. "page"].args
 		args[key .. "numbers"].hidden, args[key .. "soundat"].hidden, args[key .. "cardtime"].hidden = true, true, true
+	end
+	-- the Trueshot Aura reminder can stay away where nobody needs the aura
+	do
+		local args = procsArgs.trueshotpage.args
+		local function off() return not YaHT.db.profile.trueshot end
+		args.trueshottext = {name = L["Words above it"], desc = L["The words above the reminder. Write your own, or leave the box empty for no words."], type = "input", order = 1.15, hidden = off,
+			get = function() return YaHT.db.profile.trueshottext or "" end,
+			set = function(_, v) YaHT.db.profile.trueshottext = v or "" YaHT:ApplySettings() YaHT:PreviewTrueshot() end}
+		args.trueshotcity = {name = L["Not in cities and inns"], desc = L["Out of a fight, the reminder stays away while you are resting: in a city or an inn. In a fight it still shows."], type = "toggle", width = "double", order = 1.2, hidden = off}
+		args.trueshotflight = {name = L["Not on a flight"], desc = L["The reminder stays away while you ride a flight path."], type = "toggle", width = "double", order = 1.3, hidden = off}
 	end
 
 	-- Multi-Shot's cast line: a page of its own, laid out like the icons' pages
@@ -1848,6 +1863,41 @@ function YaHT:CreateConfig()
 						type = "toggle",
 						width = "double",
 						order = 12.5,
+						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone end,
+					},
+					aspectnonesize = {
+						name = L["No aspect: size"],
+						desc = L["How big the badge grows while it warns that you have no aspect, in percent of its usual size."],
+						type = "range",
+						order = 12.55,
+						min = 100, max = 250, step = 5,
+						get = function() return YaHT.db.profile.aspectnonesize or 150 end,
+						set = function(_, v) YaHT.db.profile.aspectnonesize = v YaHT:ApplySettings() YaHT:PreviewNoAspect() end,
+						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone or p.aspectnonebig == false end,
+					},
+					aspectnonetext = {
+						name = L["No aspect: words"],
+						desc = L["The words above the badge while it warns. Write your own, or leave the box empty for no words."],
+						type = "input",
+						order = 12.6,
+						get = function() return YaHT.db.profile.aspectnonetext or "" end,
+						set = function(_, v) YaHT.db.profile.aspectnonetext = v or "" YaHT:ApplySettings() YaHT:PreviewNoAspect() end,
+						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone or p.aspectnonebig == false end,
+					},
+					aspectnonecity = {
+						name = L["No aspect: not in cities and inns"],
+						desc = L["Out of a fight, the no-aspect warning stays away while you are resting: in a city or an inn. In a fight it still shows."],
+						type = "toggle",
+						width = "double",
+						order = 12.7,
+						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone end,
+					},
+					aspectnoneflight = {
+						name = L["No aspect: not on a flight"],
+						desc = L["The no-aspect warning stays away while you ride a flight path."],
+						type = "toggle",
+						width = "double",
+						order = 12.8,
 						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone end,
 					},
 					aspecthint = {

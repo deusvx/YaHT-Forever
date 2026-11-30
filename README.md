@@ -50,8 +50,8 @@ wrong aspect, and a pet that is low or dead, and it times your procs and your Su
   **Quick Shots**, **Quick Strikes**, **Rapid Fire** and your **racial**.
 - **Raptor Strike:** its icon shows while it is queued for your next melee swing, with a timer
   running down to the swing, then its cooldown.
-- **Marksmanship:** Sniper Shot's cooldown after you fire it, and a Trueshot Aura reminder that
-  shows only while the aura is not on.
+- **Marksmanship:** Sniper Shot's cooldown after you fire it, Rapid Recuperation for the 15 seconds
+  after your Serpent Sting, and a Trueshot Aura reminder that shows only while the aura is not on.
 - **Multi-Shot cast line:** a thin line under the bar that fills while Multi-Shot casts.
 - **Sound at seconds left** and **seconds on the icon** for any timed icon and the hawks.
 - **Pick your sounds:** every sound is a choice, with a button to hear it: the game's own gun
@@ -59,7 +59,8 @@ wrong aspect, and a pet that is low or dead, and it times your procs and your Su
 - **Summon Hawk:** each hawk that is out, with its 18 seconds running down. It turns red under 6
   seconds, when it is time to summon again before you spend the shared cooldown on Arcane Shot.
   One icon per hawk, or one with a count.
-- Above, left or right of the bar, or anywhere; one shared look, or its own look per icon.
+- Above, left or right of the bar, in its top corners, or anywhere; one shared look, or its own
+  look per icon.
 - **Round or square:** a round icon sits in a ring that runs down as its timer, a square one has
   its timer line under it. One switch changes every icon.
 - **Polished look:** bevelled frames, a soft light and a shadow, if you like it richer. Off to

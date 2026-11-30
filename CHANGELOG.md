@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.8
+- New icon: Rapid Recuperation (Marksmanship). It shows for the 15 seconds after your Serpent Sting,
+  above the bar at its left end. Only for a hunter who has the talent.
+- Tauren: Plainsrunning shows on the racial icon, with its stacks, while you have it. It was listed
+  as an ability you press, which it is not, so its icon never came.
+- No aspect and Trueshot Aura: each warning has two new switches, "Not in cities and inns" and "Not
+  on a flight", both on to start with. In a fight the warnings still show.
+- No aspect: a slider for how big the badge grows, and a box for its words. Write your own, or
+  empty the box for no words. Changing either shows the warning for a few seconds so you see it.
+- Trueshot Aura: the reminder says "No Trueshot Aura" above its icon. The words are yours to change
+  or remove.
+- Battlegrounds: while a match runs the game hides your buffs from addons. YaHT now goes by your
+  casts and your deaths there: after you die, the no-aspect warning and the Trueshot Aura reminder
+  show until you put them back on. An aspect clicked off by hand during a match cannot be seen.
+- Icons can stand at the top left or the top right of the bar, like the hawks. Icons and hawks in
+  the same corner line up side by side.
+- Options: the Sniper Shot, Trueshot Aura and Rapid Recuperation pages are listed only for a hunter
+  who has them.
+- Fixed: a faster melee swing could be taken for Quick Strikes without Aspect of the Beast.
+
 ## 1.5.7
 - New page "Melee weaving" (Tools): arrows beside the bar say Walk in when your bow fires and Walk
   out when your weapon swings, as arrows, words or both, above, below or beside the bar or dragged

@@ -11,6 +11,7 @@ _G = _G
 local now = 100
 function GetTime() return now end
 function advance(dt) now = now + dt end
+function time() return 5000000 + math.floor(now) end
 moving = false
 function IsPlayerMoving() if hideStats then return SECRET end return moving end
 function IsFalling() return false end

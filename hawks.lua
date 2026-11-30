@@ -423,14 +423,14 @@ function YaHT:ApplyHawkSettings()
 	local bar = self.mainFrame
 	local pos = p.hawkpos
 	-- above, left or right of the bar the hawks stand in the row of the other icons, after the last of them
-	local inRow = pos == "ABOVE" or pos == "LEFT" or pos == "RIGHT"
+	local inRow = pos == "ABOVE" or pos == "LEFT" or pos == "RIGHT" or pos == "TOPLEFT" or pos == "TOPRIGHT"
 	local shift = (inRow and self.ProcSlotShift) and self.ProcSlotShift(p, "hawk") or 0
 	if pos == "FREE" and p.hawkpoint then
 		holder:SetPoint(p.hawkpoint, UIParent, p.hawkrelpoint, p.hawkx, p.hawky)
 	elseif not bar then
 		holder:SetPoint("CENTER", UIParent, "CENTER", -120, -60)
 	elseif pos == "TOPRIGHT" then
-		holder:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, GAP)
+		holder:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", -shift, GAP)
 	elseif pos == "ABOVE" then
 		holder:SetPoint("BOTTOMLEFT", bar, "TOP", shift - wide / 2, ROW_GAP + (p.enableborder and 3 or 0))
 	elseif pos == "LEFT" then
@@ -438,7 +438,7 @@ function YaHT:ApplyHawkSettings()
 	elseif pos == "RIGHT" then
 		holder:SetPoint("LEFT", bar, "RIGHT", ROW_GAP + shift, 0)
 	else
-		holder:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, GAP)
+		holder:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", shift, GAP) -- (after any icon that stands in this corner too)
 	end
 	for i, c in ipairs(holder.circles) do
 		c:SetSize(size, size)

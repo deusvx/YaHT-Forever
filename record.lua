@@ -106,7 +106,7 @@ local GAME = {
 -- YaHT's own parts: where each one keeps its frame once it has started
 local PARTS = {
 	{"mainFrame", "the Auto Shot bar"}, {"ammoFrame", "ammo counter"}, {"meleeFrame", "melee line and range warnings"},
-	{"mongooseFrame", "Mongoose Bite icon"}, {"raptorFrame", "Raptor Strike icon"}, {"sniperFrame", "Sniper Shot icon"}, {"trueshotFrame", "Trueshot Aura reminder"}, {"quickShotsFrame", "Quick Shots icon"}, {"quickStrikesFrame", "Quick Strikes icon"}, {"rapidFireFrame", "Rapid Fire icon"},
+	{"mongooseFrame", "Mongoose Bite icon"}, {"raptorFrame", "Raptor Strike icon"}, {"sniperFrame", "Sniper Shot icon"}, {"recupFrame", "Rapid Recuperation icon"}, {"trueshotFrame", "Trueshot Aura reminder"}, {"quickShotsFrame", "Quick Shots icon"}, {"quickStrikesFrame", "Quick Strikes icon"}, {"rapidFireFrame", "Rapid Fire icon"},
 	{"racialFrame", "racial icon"}, {"aspectFrame", "aspect badge"}, {"feignFrame", "Feign Death alert"},
 	{"petFrame", "pet alerts"}, {"hawkFrame", "hawk circles"}, {"minimapButton", "minimap button"},
 }

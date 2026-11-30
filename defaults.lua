@@ -107,6 +107,10 @@ function YaHT:LoadDefaults()
 			aspectshoutsize = 22,
 			aspectspeedalways = true,
 			aspectwarnnone = true,
+			aspectnonecity = true,  -- no aspect: no warning while resting (a city, an inn), out of a fight
+			aspectnoneflight = true, -- no aspect: no warning on a flight path
+			aspectnonesize = 150,   -- no aspect: how big the badge grows while it warns (percent)
+			aspectnonetext = "No aspect", -- no aspect: the words above the badge ("" = none)
 			aspectnonebig = true,   -- no aspect: the badge bounces, a third larger, with "No aspect" above it
 			aspecthint = false,
 			aspectsound = false,
@@ -214,6 +218,8 @@ function YaHT:LoadDefaults()
 			rapidfiresoundatkit = "ALARM",
 			racialiconsoundkit = "PING",
 			racialsoundatkit = "ALARM",
+			recupiconsoundkit = "PING",
+			recupsoundatkit = "ALARM",
 			snipericonsoundkit = "PING",
 			snipersoundatkit = "ALARM",
 			trueshoticonsoundkit = "PING",
@@ -261,6 +267,24 @@ function YaHT:LoadDefaults()
 				g = 0.8,
 				b = 1,
 			},
+			recup = true,
+			recuppos = "TOPLEFT",
+			recupnumbers = false,
+			recupsoundat = 0,
+			recupglowcolor = {
+				r = 1,
+				g = 0.85,
+				b = 0.3,
+				a = 1,
+			},
+			recupown = false,
+			recupiconsize = 30,
+			recupiconalpha = 1,
+			recupiconglow = "HALO",
+			recupiconpulse = "BREATHE",
+			recupiconsound = false,
+			recupiconpolish = false,
+			recupiconshape = "SQUARE",
 			sniper = true,
 			sniperpos = "ABOVE",
 			snipernumbers = false,
@@ -280,6 +304,9 @@ function YaHT:LoadDefaults()
 			snipericonpolish = false,
 			snipericonshape = "SQUARE",
 			trueshot = true,
+			trueshottext = "No Trueshot Aura", -- the words above the reminder ("" = none)
+			trueshotcity = true,    -- no reminder while resting (a city, an inn), out of a fight
+			trueshotflight = true,  -- no reminder on a flight path
 			trueshotpos = "ABOVE",
 			trueshotnumbers = false,
 			trueshotsoundat = 0,

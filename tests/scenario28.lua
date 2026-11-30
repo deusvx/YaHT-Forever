@@ -73,11 +73,161 @@ assert(b.shown and b.level == "HINT" and yellow() and b.halo.shown, "no yellow r
 -- no aspect is hard to overlook now: the badge bounces, a third larger, with "No aspect" above it
 assert(b.bouncing and b.noneWarn and b.noneText.shown and b.noneText.txt == "No aspect", "the no-aspect warning should bounce and say so")
 assert(math.abs((b.bigK or 1) - 1.5) < 0.01, "the no-aspect badge should be half again as large, got "..tostring(b.bigK))
+local wasINST = INST INST = false -- (out in the world from here: cities, inns and flights are not in an instance)
+-- its size is yours to set, and so are its words (an empty box = none)
+assert(db.aspectnonesize == 150 and db.aspectnonetext == "No aspect")
+db.aspectnonesize = 200 fire("UNIT_AURA") run(1.0)
+assert(math.abs((b.bigK or 1) - 2) < 0.01, "the size slider should set how big it grows, got "..tostring(b.bigK))
+db.aspectnonesize = 150
+db.aspectnonetext = "ASPECT!" fire("UNIT_AURA") run(1.0)
+assert(b.noneText.shown and b.noneText.txt == "ASPECT!", "your own words: "..tostring(b.noneText.txt))
+db.aspectnonetext = "" fire("UNIT_AURA") run(1.0)
+assert(not b.noneText.shown and b.bouncing, "an empty box: no words, still bouncing")
+db.aspectnonetext = "No aspect" fire("UNIT_AURA") run(1.0)
+assert(b.noneText.shown and b.noneText.txt == "No aspect")
+do
+  local aa = YaHT.optionsTable.args.alerts.args.aspectpage.args
+  assert(aa.aspectnonesize.type == "range" and aa.aspectnonetext.type == "input" and aa.aspectnonesize.hidden() == false, "a size slider and a text box on the Aspect page")
+  assert(YaHT:IsNew("key", "aspectnonesize") and YaHT:IsNew("key", "aspectnonetext"))
+end
+-- changing its size or words in the options shows it for a few seconds wherever you are, a city too
+do
+  local aa = YaHT.optionsTable.args.alerts.args.aspectpage.args
+  local oldR = IsResting
+  IsResting = function() return true end
+  fire("UNIT_AURA") run(1.5)
+  assert(not b.shown or b.alpha < 0.05, "in a city: quiet")
+  aa.aspectnonesize.set(nil, 180) run(1.0)
+  assert(db.aspectnonesize == 180 and b.shown and b.bouncing and b.noneText.shown and math.abs((b.bigK or 1) - 1.8) < 0.01, "moving the slider should show the warning at that size, in a city too")
+  aa.aspectnonetext.set(nil, "HEY") run(1.0)
+  assert(b.noneText.txt == "HEY" and b.bouncing, "typing words should show them")
+  run(6) assert(not b.shown or b.alpha < 0.05, "and the look goes by itself")
+  assert((b.bigK or 1) == 1, "back to its own size")
+  aa.aspectnonesize.set(nil, 150) aa.aspectnonetext.set(nil, "No aspect") run(6.5)
+  IsResting = oldR fire("UNIT_AURA") run(1.5)
+  assert(b.shown and b.bouncing and b.noneText.txt == "No aspect")
+end
 -- ... unless that is switched off: then it is the quiet red / yellow badge as before
 db.aspectnonebig = false fire("UNIT_AURA") run(1.0)
 assert(b.shown and yellow() and not b.bouncing and not b.noneText.shown and (b.bigK or 1) == 1, "switched off, the badge should stay as it was")
 db.aspectnonebig = true fire("UNIT_AURA") run(1.0)
 assert(b.bouncing and b.noneText.shown)
+-- in a city or an inn (resting) it stays away out of a fight; in a fight it still shows; a switch brings it back
+assert(db.aspectnonecity == true, "quiet in cities should start out on")
+local oldResting = IsResting
+IsResting = function() return true end
+fire("UNIT_AURA") run(1.5)
+assert(not b.shown or b.alpha < 0.05, "no aspect in a city, out of a fight: no warning")
+assert(not b.bouncing or not b.noneWarn, "and nothing bouncing")
+db.aspectnonecity = false fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.level == "HINT" and b.bouncing, "switched off: the warning shows in a city too")
+db.aspectnonecity = true fire("UNIT_AURA") run(1.5)
+assert(not b.shown or b.alpha < 0.05)
+IsResting = function() return false end
+fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.level == "HINT" and b.bouncing, "out of the city: the warning is back")
+-- IN A BATTLEGROUND the game hides buffs on you, also out of a fight, and asking by name cannot be trusted
+-- to say "not on". So: your own aspect is still found when it can be read; otherwise what was last seen
+-- stands; and dying is known to take it off.
+do
+  local oldIndex = C_UnitAuras.GetAuraDataByIndex
+  local list = {}
+  C_UnitAuras.GetAuraDataByIndex = function(unit, i) return list[i] end
+  local byName = C_UnitAuras.GetAuraDataBySpellName
+  C_UnitAuras.GetAuraDataBySpellName = function() return nil end -- (it says "not on" whatever is on)
+  -- a wholly hidden buff first, your own aspect after it: found
+  list = {SECRET, {spellId = SECRET, name = SECRET, icon = SECRET}, {spellId = 13165, name = "Aspect of the Hawk", icon = "hawk"}}
+  fire("UNIT_AURA") run(1.5)
+  assert(b.aspect == "HAWK", "your own aspect after hidden buffs should be found: "..tostring(b.aspect))
+  -- only hidden buffs to see: not known, so Hawk stands and nothing warns (the aspect may be one of them)
+  list = {SECRET, SECRET}
+  fire("UNIT_AURA") run(1.5)
+  assert(b.aspect == "HAWK" and b.level ~= "HINT" and not b.bouncing, "hidden buffs must not read as 'no aspect': "..tostring(b.aspect))
+  -- you die: every buff is gone, known even here
+  fire("PLAYER_DEAD") run(1.5)
+  assert(b.aspect == "NONE" and b.level == "HINT" and b.bouncing, "after dying there is no aspect: "..tostring(b.aspect))
+  -- you put one on (the cast is seen): fine again
+  w.scripts.OnEvent(w, "UNIT_SPELLCAST_SUCCEEDED", "player", "g", 13165) run(0.5)
+  assert(b.aspect == "HAWK" and not b.bouncing, "an aspect cast is seen where buffs are hidden")
+  C_UnitAuras.GetAuraDataByIndex = oldIndex
+  C_UnitAuras.GetAuraDataBySpellName = byName
+  current = "none" fire("UNIT_AURA") run(1.5)
+  assert(b.aspect == "NONE" and (YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+end
+-- A MATCH IS RUNNING: the buffs are locked away and not asked for at all; your casts and your deaths tell
+do
+  local asked = 0
+  local oldIndex, oldName = C_UnitAuras.GetAuraDataByIndex, C_UnitAuras.GetAuraDataBySpellName
+  C_UnitAuras.GetAuraDataByIndex = function() asked = asked + 1 error("Auras cannot be accessed when secret") end
+  C_UnitAuras.GetAuraDataBySpellName = function() asked = asked + 1 return nil end
+  C_PvP = C_PvP or {}
+  local oldLock = C_PvP.GetActiveMatchState
+  C_PvP.GetActiveMatchState = function() return 3 end
+  w.scripts.OnEvent(w, "UNIT_SPELLCAST_SUCCEEDED", "player", "g", 13165) run(0.5)
+  assert(b.aspect == "HAWK", "your cast is seen in a match")
+  fire("UNIT_AURA") run(1.5)
+  assert(asked == 0 and b.aspect == "HAWK" and not b.bouncing, "in a match the buffs are not asked for, and Hawk stands")
+  fire("PLAYER_DEAD") run(1.5)
+  assert(b.aspect == "NONE" and b.bouncing, "you died in a match: no aspect")
+  w.scripts.OnEvent(w, "UNIT_SPELLCAST_SUCCEEDED", "player", "g", 13165) run(0.5)
+  assert(b.aspect == "HAWK" and not b.bouncing)
+  -- a /RELOAD in the running match: what was last known was kept with your character
+  assert(YaHT.db.char.seen and YaHT.db.char.seen.aspect == "HAWK", "the aspect last known should be kept: "..tostring(YaHT.db.char.seen and YaHT.db.char.seen.aspect))
+  b.aspect = nil fire("UNIT_AURA") run(0.5)
+  assert(b.aspect == "HAWK", "after a reload in a match it goes on with what was last known")
+  b.aspect = nil YaHT.db.char.seen.aspectAt = YaHT.db.char.seen.aspectAt - 600 fire("UNIT_AURA") run(0.5)
+  assert(b.aspect == nil, "but not with something from ten minutes ago")
+  -- before the gates open (not 3) the buffs read as anywhere
+  C_PvP.GetActiveMatchState = function() return 2 end
+  C_UnitAuras.GetAuraDataByIndex, C_UnitAuras.GetAuraDataBySpellName = oldIndex, oldName
+  current = "Aspect of the Monkey" fire("UNIT_AURA") run(0.5)
+  assert(b.aspect == "MONKEY", "before the gates open the buffs are read: "..tostring(b.aspect))
+  C_PvP.GetActiveMatchState = function() return SECRET end
+  fire("UNIT_AURA") run(0.5) assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+  C_PvP.GetActiveMatchState = oldLock
+  C_UnitAuras.GetAuraDataByIndex, C_UnitAuras.GetAuraDataBySpellName = oldIndex, oldName
+  current = "none" fire("UNIT_AURA") run(1.5)
+  assert(b.aspect == "NONE" and (YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+end
+-- a battleground is never a city, whatever the game says about resting or flying there
+local oldInst = IsInInstance
+IsInInstance = function() return true, "pvp" end
+IsResting = function() return true end
+UnitOnTaxi = function() return true end
+fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.level == "HINT" and b.bouncing, "in a battleground the no-aspect warning must show")
+IsInInstance = oldInst
+UnitOnTaxi = function() return false end
+-- in a battleground the game can hide whether you are resting: a hidden answer is not a yes
+IsResting = function() return SECRET end
+fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.level == "HINT" and b.bouncing, "a hidden resting answer must not keep the warning away")
+UnitOnTaxi = function() return SECRET end
+fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.bouncing, "nor a hidden flight answer")
+UnitOnTaxi = function() return false end
+assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+IsResting = oldResting
+-- the same on a flight path
+local oldTaxi = UnitOnTaxi
+UnitOnTaxi = function() return true end
+fire("UNIT_AURA") run(1.5)
+assert(not b.shown or b.alpha < 0.05, "no aspect on a flight path: no warning")
+assert(db.aspectnoneflight == true, "quiet on a flight should start out on")
+db.aspectnoneflight = false fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.bouncing, "its own switch off: the warning shows on a flight (the city switch does not cover it)")
+db.aspectnoneflight = true db.aspectnonecity = false fire("UNIT_AURA") run(1.5)
+assert(not b.shown or b.alpha < 0.05, "the flight switch works without the city one")
+db.aspectnonecity = true
+local af = YaHT.optionsTable.args.alerts.args.aspectpage.args.aspectnoneflight
+assert(af and af.hidden() == false and YaHT:IsNew("key", "aspectnoneflight"), "the flight switch should be on the Aspect page, marked New")
+UnitOnTaxi = function() return false end
+fire("UNIT_AURA") run(1.5)
+assert(b.shown and b.level == "HINT" and b.bouncing, "landed: the warning is back")
+UnitOnTaxi = oldTaxi
+INST = wasINST
+local aa = YaHT.optionsTable.args.alerts.args.aspectpage.args
+assert(aa.aspectnonecity and aa.aspectnonecity.hidden() == false and YaHT:IsNew("key", "aspectnonecity"), "the switch should be on the Aspect page, marked New")
 db.aspectwarnnone = false fire("UNIT_AURA") run(1.2)
 assert(not b.shown or b.alpha < 0.05, "the no-aspect reminder ignores its switch")
 -- ... and while shooting without one, even when the badge is for fights only
@@ -217,9 +367,11 @@ inCombat = false w.inCombat = false current = "Aspect of the Hawk" fire("PLAYER_
 -- unlocked: preview
 inCombat=false db.lock=false YaHT:ApplySettings() run(0.3)
 assert(b.shown and b.alpha>0.5, "no preview while unlocked")
+assert(b.noneText.shown and not b.bouncing, "unlocked: the no-aspect words show too, and the badge keeps still to be dragged")
 -- the record kept each warning coming and going
 local rec = YaHT.db.global.record or {}
-local function recorded(what) for _, l in ipairs(rec) do if l:find(what, 1, true) then return true end end end
+-- (the "[auras]" lines are the probe of what the game shows of your buffs: they name aspects by design)
+local function recorded(what) for _, l in ipairs(rec) do if l:find(what, 1, true) and not l:find("[auras]", 1, true) then return true end end end
 assert(recorded("[aspect] red warning, aspect Cheetah") and recorded("[aspect] red warning, aspect none") and recorded("[aspect] yellow reminder: no aspect"), "aspect warnings weren't written to the record")
 assert(not recorded("cleared") and not recorded("Monkey") and not recorded("Hawk"), "the record should only keep warnings starting, not the Hawk / Monkey hints")
 print("OK28")

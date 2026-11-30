@@ -49,6 +49,26 @@ run(0.6) assert(not t.proc, "not at once: buffs can blink")
 run(1.6) assert(t.proc and t.shown, "Trueshot Aura is missing: the reminder should show")
 assert(not t.cdShade.shown and not t.cdText.shown, "in colour, no number on it")
 run(30) assert(t.proc and t.shown, "it stays for as long as the aura is missing")
+INST = false
+-- words above it: the usual ones, your own, or none
+assert(db.trueshottext == "No Trueshot Aura" and t.words and t.words.shown and t.words.txt == "No Trueshot Aura", "the reminder should say what is missing")
+db.trueshottext = "AURA" run(1) assert(t.words.txt == "AURA" and t.words.shown, "your own words")
+db.trueshottext = "" run(1) assert(not t.words.shown and t.proc, "an empty box: no words, the icon stays")
+db.trueshottext = "No Trueshot Aura" run(1) assert(t.words.shown and t.words.txt == "No Trueshot Aura")
+do
+  local a = YaHT.optionsTable.args.alerts.args.procspage.args.trueshotpage.args
+  assert(a.trueshottext and a.trueshottext.type == "input" and a.trueshotsize and a.trueshotsize.type == "range", "a text box and a size slider on its page")
+  assert(YaHT:IsNew("key", "trueshottext"))
+  -- typing words shows the reminder for a few seconds, also where it is quiet (a city)
+  local oldR = IsResting
+  IsResting = function() return true end
+  run(1.5) assert(not t.proc, "in a city: quiet")
+  a.trueshottext.set(nil, "TSA") run(0.5)
+  assert(t.proc and t.shown and t.words.txt == "TSA", "typing words should show the reminder with them")
+  run(6) assert(not t.proc, "and it goes by itself")
+  a.trueshottext.set(nil, "No Trueshot Aura") run(6)
+  IsResting = oldR run(2.5) assert(t.proc and t.words.txt == "No Trueshot Aura")
+end
 
 -- YOU PUT IT ON: gone
 buffs = {{name = "Trueshot Aura", spellId = 19506}}
@@ -76,6 +96,68 @@ assert(not t.proc)
 -- after a loading screen the buffs come a moment late: no reminder in that moment
 buffs = {} tell("PLAYER_ENTERING_WORLD") run(2) assert(not t.proc, "just after a loading screen: wait")
 buffs = {{name = "Trueshot Aura", spellId = 19506}} tell("UNIT_AURA", "player") run(3) assert(not t.proc)
+
+-- IN A CITY OR AN INN (resting), out of a fight: no reminder; in a fight it shows; its switch brings it back
+local wasINST = INST INST = false -- (out in the world: a city is not an instance)
+assert(db.trueshotcity == true and db.trueshotflight == true, "quiet in cities and on a flight should both start out on")
+local resting, taxi = true, false
+IsResting = function() return resting end
+UnitOnTaxi = function() return taxi end
+buffs = {} tell("UNIT_AURA", "player") run(3) assert(not t.proc, "no Trueshot Aura in a city: no reminder")
+db.trueshotcity = false run(2.2) assert(t.proc, "the city switch off: the reminder shows there")
+db.trueshotcity = true run(1.2) assert(not t.proc, "and on again: gone")
+resting = false run(2.2) assert(t.proc, "out of the city: the reminder")
+-- a hidden answer (a battleground) is not a yes
+IsResting = function() return SECRET end run(1) assert(t.proc, "a hidden resting answer must not hide the reminder")
+IsResting = function() return resting end
+-- and a battleground is never a city, whatever the game says about resting there
+INST = true resting = true run(2.5) assert(t.proc, "in a battleground the reminder must show")
+INST = false resting = false
+-- IN A BATTLEGROUND buffs on you can be hidden, also out of a fight: found when it can be read, otherwise
+-- what was last seen stands, and dying is known to take it off
+do
+  local oldByName = C_UnitAuras.GetAuraDataBySpellName
+  C_UnitAuras.GetAuraDataBySpellName = function() return nil end -- (says "not on" whatever is on)
+  buffs = {SECRET, {name = SECRET, spellId = SECRET}, {name = "Trueshot Aura", spellId = 19506}} tell("UNIT_AURA", "player") run(1)
+  assert(not t.proc, "your aura after hidden buffs should be found")
+  buffs = {SECRET, {name = SECRET, spellId = SECRET}} tell("UNIT_AURA", "player") run(3)
+  assert(not t.proc, "only hidden buffs to see: not known, so no reminder (the aura may be one of them)")
+  tell("PLAYER_DEAD") dead = true run(1) dead = false tell("PLAYER_UNGHOST") run(2.5)
+  assert(t.proc, "after dying the aura is off: the reminder")
+  cast(19506) run(0.5) assert(not t.proc, "your cast takes it away")
+  C_UnitAuras.GetAuraDataBySpellName = oldByName
+  buffs = {} tell("UNIT_AURA", "player") run(2.5) assert(t.proc)
+  assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+end
+-- A MATCH IS RUNNING: the buffs are locked away and not asked for; your cast and your death tell
+do
+  C_PvP = C_PvP or {}
+  local oldLock = C_PvP.GetActiveMatchState
+  local asked = 0
+  local oldIndex = C_UnitAuras.GetAuraDataByIndex
+  C_UnitAuras.GetAuraDataByIndex = function() asked = asked + 1 error("Auras cannot be accessed when secret") end
+  cast(19506) run(0.5) assert(not t.proc)
+  C_PvP.GetActiveMatchState = function() return 3 end
+  asked = 0 tell("UNIT_AURA", "player") run(3)
+  assert(asked == 0 and not t.proc, "in a match the buffs are not asked for; the aura you cast stands")
+  tell("PLAYER_DEAD") dead = true run(1) dead = false tell("PLAYER_UNGHOST") run(2.5)
+  assert(t.proc, "you died in a match: the reminder")
+  cast(19506) run(0.5) assert(not t.proc, "and your cast takes it away")
+  C_PvP.GetActiveMatchState = oldLock
+  C_UnitAuras.GetAuraDataByIndex = oldIndex
+  buffs = {} tell("UNIT_AURA", "player") run(2.5) assert(t.proc)
+  assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+end
+-- ON A FLIGHT: none; its own switch
+taxi = true run(1.2) assert(not t.proc, "on a flight path: no reminder")
+db.trueshotflight = false run(2.2) assert(t.proc, "the flight switch off: it shows on a flight")
+db.trueshotflight = true taxi = false run(2.5) assert(t.proc)
+do
+  local a = YaHT.optionsTable.args.alerts.args.procspage.args.trueshotpage.args
+  assert(a.trueshotcity and a.trueshotflight and a.trueshotcity.hidden() == false, "both switches should be on the Trueshot Aura page")
+  assert(YaHT:IsNew("key", "trueshotcity") and YaHT:IsNew("key", "trueshotflight"), "made new, so marked New")
+end
+buffs = {{name = "Trueshot Aura", spellId = 19506}} tell("UNIT_AURA", "player") run(1)
 
 -- switched off: nothing
 buffs = {} tell("UNIT_AURA", "player") run(2.2) assert(t.proc)
@@ -128,7 +210,6 @@ for _, key in ipairs({"sniper", "trueshot"}) do
   local a = procs[key.."page"].args
   assert(a[key] and a[key.."pos"] and a[key.."size"] and a[key.."shape"], key..": the same basics as every icon")
   assert(a[key.."numbers"].hidden == true and a[key.."soundat"].hidden == true and a[key.."cardtime"].hidden == true, key..": no Time card")
-  assert(YaHT:IsNew("key", key) and YaHT:IsNew("page", "alerts/procspage/"..key.."page"), key..": made new, so marked New")
 end
 assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
 print("OK64")

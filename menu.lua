@@ -793,6 +793,7 @@ local SWITCH_PICTURES = {
 	mongoose = {spell = 1495, file = "Interface\\Icons\\Ability_Hunter_SwiftStrike"},
 	raptor = {spell = 2973, file = "Interface\\Icons\\Ability_MeleeDamage"},
 	sniper = {file = "Interface\\Icons\\Ability_Hunter_SniperShot"},
+	recup = {spell = 1223987, file = "Interface\\Icons\\Ability_Hunter_RapidRegeneration"},
 	trueshot = {spell = 19506, file = "Interface\\Icons\\Ability_TrueShot"},
 	quickshots = {spell = 6150, file = "Interface\\Icons\\Ability_Warrior_InnerRage"},
 	quickstrikes = {spell = 1299446, file = "Interface\\Icons\\Ability_Mount_PinkTiger"},
@@ -2099,8 +2100,17 @@ function Menu.DrawNav()
 	-- look alike: The bar, Warnings, Timers and icons, Tools, Advanced. The three in the middle are
 	-- the alerts' groups; clicking one opens its first page. Only the single procs wait inside Procs.
 	local shown = {}
+	-- (an icon only some hunters have: its page is listed only for a hunter who has the spell or talent)
+	local only = {
+		["alerts/procspage/sniperpage"] = YaHT.SniperKnown,
+		["alerts/procspage/trueshotpage"] = YaHT.TrueshotKnown,
+		["alerts/procspage/recuppage"] = YaHT.RecupKnown,
+	}
 	for _, page in ipairs(pages) do
-		if page.id == "alerts" or page.id == "changed" or page.id == "news" then
+		local has = only[page.id]
+		if has and page.id ~= Menu.current and not has() then
+			-- not for this hunter
+		elseif page.id == "alerts" or page.id == "changed" or page.id == "news" then
 			-- not listed ("alerts": see NAV_HEADINGS; what's new has a button by the search box;
 			-- your changes are opened from the Profiles page)
 		elseif page.depth < 3 or page.parent == current or (current.depth == 3 and current.parent == page.parent) then
@@ -2110,7 +2120,7 @@ function Menu.DrawNav()
 	end
 	-- the rows take their usual height, or a little less when the list would not fit
 	local room = VIEW_H - 16 -- (the list is as tall as the page beside it)
-	local rowH = math.max(18, math.min(NAV_ROW, math.floor(room / math.max(1, #shown))))
+	local rowH = math.max(17, math.min(NAV_ROW, math.floor(room / math.max(1, #shown))))
 	local n, y = 0, -8
 	for _, entry in ipairs(shown) do
 		local page = entry.page

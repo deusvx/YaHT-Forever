@@ -50,7 +50,7 @@ local PULSES = {
 
 -- Icons that sit around the bar, in this order. When several share a spot
 -- (above, left or right), each later one moves over past the earlier ones.
-local SLOT_ORDER = {"bestial", "mongoose", "quickshots", "quickstrikes", "rapidfire", "racial", "aspect", "raptor", "sniper", "trueshot"}
+local SLOT_ORDER = {"bestial", "mongoose", "quickshots", "quickstrikes", "rapidfire", "racial", "aspect", "raptor", "sniper", "trueshot", "recup"}
 
 -- Bestial Wrath has the prime spot (first in the row), but only for a hunter who has it: for
 -- everyone else its place is not kept free. Known = in your spellbook, or cast once on this character.
@@ -128,7 +128,8 @@ local function SlotShift(p, key)
 	for _, other in ipairs(SLOT_ORDER) do
 		if other == key then break end
 		if p[other] and p[other .. "pos"] == pos and (other ~= "bestial" or BestialKnown()) and (other ~= "quickstrikes" or StrikesKnown())
-			and (other ~= "sniper" or SniperKnown()) and (other ~= "trueshot" or TrueshotKnown()) then
+			and (other ~= "sniper" or SniperKnown()) and (other ~= "trueshot" or TrueshotKnown())
+			and (other ~= "recup" or (YaHT.RecupKnown and YaHT.RecupKnown())) then
 			shift = shift + IconSize(p, other) + 2 + GAP
 		end
 	end
@@ -158,6 +159,11 @@ local function PlaceAroundBar(f, p, key)
 		f:SetPoint("RIGHT", main, "LEFT", -GAP - shift, 0)
 	elseif pos == "RIGHT" then
 		f:SetPoint("LEFT", main, "RIGHT", GAP + shift, 0)
+	elseif pos == "TOPLEFT" then
+		-- above the bar at its left end (where the hawks stand), each next one further right
+		f:SetPoint("BOTTOMLEFT", main, "TOPLEFT", shift, GAP + (p.enableborder and 3 or 0))
+	elseif pos == "TOPRIGHT" then
+		f:SetPoint("BOTTOMRIGHT", main, "TOPRIGHT", -shift, GAP + (p.enableborder and 3 or 0))
 	else
 		f:SetPoint("BOTTOM", main, "TOP", shift, GAP + (p.enableborder and 3 or 0))
 	end
@@ -1549,7 +1555,7 @@ local RACIALS = {
 	{name = "Berserking", ids = {20554, 26296, 26297}, length = 15}, -- Troll (15s in Forever)
 	{name = "Stoneform", ids = {20594}, length = 8},             -- Dwarf
 	{name = "Perception", ids = {20600}, length = 20},           -- Human
-	{name = "Plainsrunning"},                                    -- Tauren (new in Forever)
+	-- (Tauren: Plainsrunning is always on, not something you press: it has its own part further down.)
 	{name = "Skysight"},                                         -- Skyborne (new in Forever)
 }
 local RACIAL_GUESS = 10 -- seconds shown until a new racial's real length is learned
@@ -1579,6 +1585,41 @@ local racial = NewIcon({
 	key = "racial", frameName = "YaHTRacialFrame", label = "Racial",
 	spellID = nil, fallbackIcon = "Interface\\Icons\\Spell_Holy_ElunesGrace", window = CAST_BUFF_LENGTH,
 })
+
+---------------------------------------------------------------------------
+-- Rapid Recuperation (Marksmanship talent, new in Forever; asked for on CurseForge). Your Serpent
+-- Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for
+-- those 15 seconds, from your Serpent Sting cast: the buff itself cannot be seen in a fight. Only
+-- for a hunter who has the talent.
+---------------------------------------------------------------------------
+local RECUP_NAME = "Rapid Recuperation"
+local RECUP_ID = 1223987
+local RECUP_LENGTH = 15
+local SERPENT_ID = 1978
+local function RecupKnown()
+	local char = YaHT.db and YaHT.db.char
+	if char and char.recupSeen then return true end
+	if InBook(RECUP_NAME) then return true end
+	local ask = (type(IsPlayerSpell) == "function" and IsPlayerSpell) or nil
+	if ask then
+		local ok, has = pcall(ask, RECUP_ID)
+		if ok and not IsSecret(has) and has then return true end
+	end
+	return false
+end
+YaHT.RecupKnown = RecupKnown
+local recup = NewIcon({
+	key = "recup", frameName = "YaHTRapidRecuperationFrame", label = "RapidRecuperation",
+	spellID = RECUP_ID, fallbackIcon = "Interface\\Icons\\Ability_Hunter_RapidRegeneration", window = RECUP_LENGTH,
+	on = function(p) return p.recup and RecupKnown() end, -- (nothing to show a hunter without the talent)
+})
+YaHT.recupIcon = recup
+local function SerpentStung()
+	local p = YaHT.db.profile
+	if not p.recup or not RecupKnown() then return end
+	recup:Start(false, GetTime(), RECUP_LENGTH)
+	if YaHT.debug then YaHT:Print("Rapid Recuperation on (15s, from Serpent Sting)") end
+end
 
 ---------------------------------------------------------------------------
 -- Sniper Shot (Marksmanship, new in Forever; asked for: "something that tracks cooldown of sniper
@@ -1660,6 +1701,7 @@ local function OnCast(spellID)
 		if name == YaHT.GetSpellName(2973) or name == "Raptor Strike" then raptor.frame.usedAt = GetTime() return end
 		if name == YaHT.GetSpellName(MONGOOSE_IDS[1]) or name == "Mongoose Bite" then mongoose.frame.usedAt = GetTime() return end
 		if name == SNIPER_NAME then SniperUsed(spellID) return end
+		if spellID == SERPENT_ID or name == YaHT.GetSpellName(SERPENT_ID) or name == "Serpent Sting" then SerpentStung() return end
 	end
 	if spellID == BESTIAL_WRATH_ID or (name and (name == YaHT.GetSpellName(BESTIAL_WRATH_ID) or name == "Bestial Wrath")) then
 		local char = YaHT.db.char
@@ -1739,6 +1781,7 @@ local function CheckCastBuffs()
 			if now >= sf.cdEnd + READY_SHOWN then sniper:End() end
 		end
 	end
+	if recup.frame and recup.frame.proc and now - recup.frame.procStart >= RECUP_LENGTH then recup:End() end
 	for _, icon in ipairs({bestial, rapid, racial}) do
 		local f = icon.frame
 		-- (Bestial Wrath stays for its cooldown, and a moment longer to show it is ready again)
@@ -1768,24 +1811,87 @@ local trueshot = NewIcon({
 local aura = {} -- up: true / false / nil (not known yet); since: when it was first seen missing
 local trueshotWatch
 
+-- WHILE A BATTLEGROUND MATCH RUNS the game locks your buffs away from addons altogether, in and out of a
+-- fight (seen in Alterac Valley: reading the list fails with "Auras cannot be accessed when secret", asking
+-- by name answers "not on" whatever is on, and a buff change does not say which buff). What still shows:
+-- the spells you cast, and that you died. So there the aspect and Trueshot Aura are followed by those two
+-- alone, and the buffs are not asked for at all. What was last known is kept with your character, so
+-- a /reload in the middle of a match does not lose it.
+local saidLocked
+local function AurasLocked()
+	-- (the match itself running: 3. Before the gates open the buffs still read, so that does not count.
+	-- Where the game has no such call, nothing is assumed: the read is tried and its failure says so.)
+	local ask = C_PvP and C_PvP.GetActiveMatchState
+	if type(ask) ~= "function" then return false end
+	local ok, state = pcall(ask)
+	local locked = ok and not IsSecret(state) and state == 3
+	if locked and not saidLocked then
+		saidLocked = true
+		if YaHT.Record then YaHT:Record("aspect", "a match is running: the game locks your buffs away; going by your casts and deaths") end
+	end
+	return locked
+end
+
+-- The words above the reminder ("No Trueshot Aura", your own, or none): part of the icon, so they show and go with it
+local function TrueshotWords()
+	local f = trueshot.frame
+	if not f or not f.CreateFontString then return end
+	local words = YaHT.db.profile.trueshottext
+	if words == nil or words == "No Trueshot Aura" then words = YaHT.L["No Trueshot Aura"] end
+	if not f.words then
+		if words == "" then return end
+		f.words = f:CreateFontString(nil, "OVERLAY")
+		f.words:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 10, "OUTLINE")
+		f.words:SetPoint("BOTTOM", f, "TOP", 0, 6)
+		f.words:SetTextColor(1, 0.82, 0.35)
+	end
+	if f.wordsSaid ~= words then f.wordsSaid = words f.words:SetText(words) end
+	f.words:SetShown(words ~= "")
+end
+
 -- true / false, or nil when the game will not say (a fight)
 local function ReadTrueshot()
 	if InCombatLockdown and InCombatLockdown() then return nil end
+	if AurasLocked() then return nil end
 	local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
 	if not get then return nil end
 	local mine = TrueshotName()
+	local hidden = false
 	for i = 1, TRUESHOT_BUFFS do
 		local ok, d = pcall(get, "player", i, "HELPFUL")
-		if not ok or IsSecret(d) then return nil end
-		if type(d) ~= "table" then break end
-		local id, name = d.spellId, d.name
-		if IsSecret(id) or IsSecret(name) then return nil end
-		if type(name) == "string" and (name == mine or name == "Trueshot Aura") then return true end
-		for _, rank in ipairs(TRUESHOT_IDS) do
-			if id == rank then return true end
+		if not ok then hidden = true break end
+		local id, name
+		if IsSecret(d) then
+			hidden = true -- (a hidden buff: look at the others)
+		elseif type(d) ~= "table" then
+			break
+		else
+			id, name = d.spellId, d.name
+		end
+		if IsSecret(d) then
+			-- nothing to read
+		elseif IsSecret(id) or IsSecret(name) then
+			hidden = true
+		else
+			if type(name) == "string" and (name == mine or name == "Trueshot Aura") then return true end
+			for _, rank in ipairs(TRUESHOT_IDS) do
+				if id == rank then return true end
+			end
 		end
 	end
-	return false
+	if not hidden then return false end
+	-- some buffs are hidden and the aura was not among the rest: asked for by its name, a plain "it is on"
+	-- counts; "not on" does not (in a battleground that answer came with the aura on). Otherwise not known.
+	local byName = C_UnitAuras.GetAuraDataBySpellName
+	if byName then
+		for _, n in ipairs({mine, "Trueshot Aura"}) do
+			if type(n) == "string" then
+				local ok, d = pcall(byName, "player", n, "HELPFUL")
+				if ok and not IsSecret(d) and d then return true end
+			end
+		end
+	end
+	return nil
 end
 
 local function PlayerIs(fn)
@@ -1793,11 +1899,39 @@ local function PlayerIs(fn)
 	local ok, v = pcall(fn, "player")
 	return (ok and not IsSecret(v) and v) and true or false
 end
+-- Resting (a city, an inn) or on a flight path: only a plain yes counts. In a battleground the game can
+-- hide these, and a hidden answer must never read as "yes" (it kept the no-aspect warning away in AV).
+local saidRestHidden
+-- (a battleground or a dungeon is never a city: whatever the game says about resting there is ignored)
+local function InInstance()
+	if type(IsInInstance) ~= "function" then return false end
+	local ok, inside = pcall(IsInInstance)
+	return ok and not IsSecret(inside) and inside == true
+end
+local function Resting()
+	if type(IsResting) ~= "function" then return false end
+	if InInstance() then return false end
+	local ok, v = pcall(IsResting)
+	if ok and IsSecret(v) and not saidRestHidden then
+		saidRestHidden = true
+		if YaHT.Record then YaHT:Record("aspect", "the game hides whether you are resting here: taken as not resting") end
+	end
+	return ok and not IsSecret(v) and v == true
+end
+local function Flying() return not InInstance() and PlayerIs(UnitOnTaxi) end
+-- why a warning is being kept quiet, written to the record when it changes (to check against the real game)
+local quietSaid = {}
+local function SayQuiet(what, why)
+	if quietSaid[what] == why then return end
+	quietSaid[what] = why
+	if YaHT.Record then YaHT:Record("aspect", what .. ": " .. (why or "not kept quiet")) end
+end
 
 local function CheckTrueshot()
 	local p = YaHT.db.profile
 	local f = trueshot.frame
 	if not f then return end
+	TrueshotWords()
 	if not p.trueshot or not p.lock or not TrueshotKnown() then
 		aura.since = nil
 		trueshot:End()
@@ -1810,8 +1944,18 @@ local function CheckTrueshot()
 		aura.up = up
 		if YaHT.debug then YaHT:Print("Trueshot Aura: " .. (up and "on" or "missing")) end
 	end
-	-- no reminder while dead, on a flight path, or just after a loading screen (buffs come a moment late)
-	local missing = aura.up == false and not PlayerIs(UnitIsDeadOrGhost) and not PlayerIs(UnitOnTaxi)
+	-- a /reload in a running match: go on with what was last known
+	if aura.up == nil and AurasLocked() and YaHT.KeptSeen then
+		local kept = YaHT.KeptSeen("trueshot")
+		if kept ~= nil then aura.up = (kept == "on") end
+	end
+	if aura.up ~= nil and YaHT.KeepSeen then YaHT.KeepSeen("trueshot", aura.up and "on" or "off") end
+	-- no reminder while dead or just after a loading screen (buffs come a moment late); and, each with its
+	-- own switch, none on a flight path and none while resting (a city, an inn) out of a fight
+	local fighting = InCombatLockdown and InCombatLockdown()
+	local quiet = (p.trueshotflight ~= false and Flying())
+		or (p.trueshotcity ~= false and not fighting and Resting())
+	local missing = aura.up == false and not PlayerIs(UnitIsDeadOrGhost) and not quiet
 		and not (aura.holdUntil and now < aura.holdUntil)
 	if not missing then
 		aura.since = nil
@@ -1824,6 +1968,73 @@ local function CheckTrueshot()
 		if YaHT.Record then YaHT:Record("trueshot", "Trueshot Aura is not on: reminder shown") end
 	end
 end
+
+---------------------------------------------------------------------------
+-- Plainsrunning (Tauren, new in Forever; asked for on CurseForge). It is always on, not pressed: out of
+-- a fight your run speed builds in stacks while you keep moving. The racial icon shows it, with its
+-- stacks, for as long as you have it. Not in a fight or a running battleground: the game hides your
+-- buffs there (and Plainsrunning does not work in a fight or an instance anyway).
+---------------------------------------------------------------------------
+local PLAINS_LONG = 1e7 -- (no time of its own: the icon's timer stays full)
+local plains = {}
+local function IsTauren()
+	if type(UnitRace) ~= "function" then return false end
+	local ok, _, race = pcall(UnitRace, "player")
+	return ok and not IsSecret(race) and race == "Tauren"
+end
+-- on?, stacks, its picture; nil = cannot be told right now
+local function ReadPlains()
+	if (InCombatLockdown and InCombatLockdown()) or AurasLocked() then return nil end
+	local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+	if not get then return nil end
+	for i = 1, 40 do
+		local ok, d = pcall(get, "player", i, "HELPFUL")
+		if not ok then return nil end
+		if not IsSecret(d) then
+			if type(d) ~= "table" then break end
+			local name = d.name
+			if type(name) == "string" and not IsSecret(name) and name:lower():find("plainsrunning", 1, true) then
+				local n, icon = d.applications, d.icon
+				return true, (not IsSecret(n) and type(n) == "number") and n or 0, (not IsSecret(icon)) and icon or nil
+			end
+		end
+	end
+	return false
+end
+local function CheckPlains()
+	local p = YaHT.db.profile
+	local f = racial.frame
+	if not f then return end
+	local function gone()
+		if plains.shown then plains.shown = nil racial:End() end
+		if f.stacks then f.stacks:Hide() end
+	end
+	if plains.tauren == nil then plains.tauren = IsTauren() end
+	if not plains.tauren or not p.racial or not p.lock then gone() return end
+	if f.previewUntil and GetTime() < f.previewUntil then return end -- "Preview all alerts" is showing it
+	local on, stacks, icon = ReadPlains()
+	if not on then gone() return end
+	if not plains.shown then
+		plains.shown = true
+		racial:Start(false, GetTime(), PLAINS_LONG, icon, true)
+		if not plains.said then
+			plains.said = true
+			if YaHT.Record then YaHT:Record("proc", "Plainsrunning seen: shown on the racial icon, stacks " .. tostring(stacks)) end
+		end
+	end
+	if not f.stacks and f.CreateFontString then
+		f.stacks = f:CreateFontString(nil, "OVERLAY")
+		f.stacks:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
+		f.stacks:SetPoint("BOTTOMRIGHT", f.holder or f, "BOTTOMRIGHT", -1, 2)
+		f.stacks:SetTextColor(1, 1, 1)
+	end
+	if f.stacks then
+		f.stacks:SetText(stacks > 0 and tostring(stacks) or "")
+		f.stacks:SetShown(stacks > 0)
+	end
+end
+YaHT.CheckPlains = CheckPlains
+function YaHT.PlainsNewWorld() plains.tauren = IsTauren() end
 
 ---------------------------------------------------------------------------
 -- Aspect badge: your current aspect as a small icon next to the bar. Quiet
@@ -1929,17 +2140,22 @@ local function KeepInstance(d)
 end
 local function ReadAspect()
 	BuildAspectLookup()
+	if AurasLocked() then return nil end
 	local hidden = false
 	-- 1. every buff you have
 	local byIndex = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
 	if byIndex then
 		for i = 1, MAX_BUFFS do
 			local ok, d = pcall(byIndex, "player", i, "HELPFUL")
-			if not ok or IsSecret(d) then hidden = true break end
-			if not d then break end
-			local key = WhichAspect(d.spellId, d.name)
-			if key then KeepInstance(d) return key, IconFor(d.icon, d.spellId, d.name) end
-			if IsSecret(d.spellId) and IsSecret(d.name) then hidden = true end
+			if not ok then hidden = true break end
+			if IsSecret(d) then
+				hidden = true -- (a hidden buff: yours may still come after it, so the look goes on)
+			else
+				if not d then break end
+				local key = WhichAspect(d.spellId, d.name)
+				if key then KeepInstance(d) return key, IconFor(d.icon, d.spellId, d.name) end
+				if IsSecret(d.spellId) and IsSecret(d.name) then hidden = true end
+			end
 		end
 	end
 	-- 2. the stance bar
@@ -1958,11 +2174,13 @@ local function ReadAspect()
 	end
 	-- 3. each aspect by name
 	local get = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
+	local named = (get and #aspectNames > 0) and true or false -- every aspect asked by name gave a plain answer
 	if get then
 		for _, name in ipairs(aspectNames) do
 			local ok, d = pcall(get, "player", name, "HELPFUL")
 			if not ok or IsSecret(d) then
 				hidden = true
+				named = false
 			elseif d then
 				KeepInstance(d)
 				return aspectByName[name], IconFor(d.icon, d.spellId, name)
@@ -1971,6 +2189,9 @@ local function ReadAspect()
 	elseif not byIndex then
 		return nil
 	end
+	-- Some buffs are hidden (a fight; a battleground also out of one) and no aspect showed among the
+	-- rest: not known. Asking by name cannot settle it: in a battleground it answered "not on" with the
+	-- aspect on. What was last seen stands; a cast, the buff leaving, or dying (below) change it.
 	if hidden then return nil end
 	return "NONE"
 end
@@ -1987,16 +2208,31 @@ local function AspectLevel(p)
 		if GetTime() < badge.previewUntil then return "DANGER" end -- "Preview all alerts": show the warning look
 		badge.previewUntil = nil
 	end
+	-- a look at the no-aspect warning (after one of its settings changed): wherever you are, a city too
+	if badge.nonePreviewUntil then
+		if GetTime() < badge.nonePreviewUntil then return "HINT" end
+		badge.nonePreviewUntil = nil
+	end
 	local fighting = aspectWatch.inCombat or (InCombatLockdown and InCombatLockdown())
 	local shooting = YaHT.mainFrame and YaHT.mainFrame.shooting
 	local engaged = fighting or shooting
 	local a = badge.aspect
 	if a ~= "NONE" then badge.noneSince = nil end
+	SayQuiet("aspect read", a == nil and "not known: the game hides your buffs" or nil)
 	if a == nil then return nil end -- the game hides it: show nothing rather than guess
 	if a == "NONE" then
+		SayQuiet("no-aspect switch", (not p.aspectwarnnone) and "the warning is switched off" or nil)
 		-- no aspect at all: red in a fight; out of one, a yellow reminder whenever the
 		-- badge would be showing (while shooting, or set to show always)
 		if not p.aspectwarnnone then return nil end
+		-- in a city or an inn (resting) and on a flight path nobody needs an aspect: quiet there, unless you are in a fight
+		local why = not fighting and ((p.aspectnonecity ~= false and Resting() and "quiet, resting (a city or an inn)")
+			or (p.aspectnoneflight ~= false and Flying() and "quiet, on a flight path")) or nil
+		SayQuiet("no aspect", why)
+		if why then
+			badge.noneSince = nil
+			return nil
+		end
 		local warn = fighting and "DANGER" or ((shooting or p.aspectwhen == "ALWAYS") and "HINT" or nil)
 		if warn then
 			-- Switching aspects can leave you without one for an instant (seen in
@@ -2207,7 +2443,7 @@ local function BadgeUpdate(self, elapsed)
 			Shout((how == "WORDS" or how == "BOTH") and ShoutText(self.previewUntil and "PACK" or self.aspect) or nil)
 			-- No aspect at all: a red question mark the size of a quiet badge is easy to overlook. It
 			-- bounces, a third larger, with "No aspect" in small letters above it.
-			local none = (p.aspectnonebig ~= false) and self.aspect == "NONE" and (level == "DANGER" or level == "HINT")
+			local none = (p.aspectnonebig ~= false) and (self.aspect == "NONE" or self.nonePreviewUntil) and (level == "DANGER" or level == "HINT")
 				and not self.previewUntil
 			self.noneWarn = none or nil
 			BadgeBounce(self, how == "ICON" or how == "BOTH" or none)
@@ -2251,7 +2487,13 @@ local function BadgeUpdate(self, elapsed)
 	self.polish.frame:SetVertexColor(c[1], c[2], c[3])
 	self.rpolish.frame:SetVertexColor(c[1], c[2], c[3])
 	if self.noneText then
-		local say = self.noneWarn and shown ~= "OK"
+		-- your own words, or none (an empty box); the usual ones are translated
+		local words = p.aspectnonetext
+		if words == nil or words == "No aspect" then words = YaHT.L["No aspect"] end
+		if self.noneWords ~= words then self.noneWords = words self.noneText:SetText(words) end
+		-- (while you place things, unlocked, the words show too: the badge itself stays still to be dragged)
+		local placing = not p.lock and p.aspectwarnnone and p.aspectnonebig ~= false
+		local say = ((self.noneWarn and shown ~= "OK") or placing) and words ~= ""
 		self.noneText:SetShown(say and true or false)
 		-- (the warning's colour, lightened: plain red letters this small were hard to read on dark ground)
 		if say then self.noneText:SetTextColor(c[1] + (1 - c[1]) * 0.45, c[2] + (1 - c[2]) * 0.45, c[3] + (1 - c[3]) * 0.45) end
@@ -2270,14 +2512,41 @@ local function BadgeUpdate(self, elapsed)
 		self.halo:SetAlpha(self.bouncing and (0.7 + 0.3 * pulse) or (0.35 + 0.55 * pulse)) -- (a bouncing Cheetah glows harder)
 		if self.bouncing then
 			local big = p.aspecthit and self.hitUntil and GetTime() < self.hitUntil
-			BadgeHop(self, elapsed, math.max(6, (p.aspectsize or 22) * 0.45), big, self.noneWarn and NONE_GROW or nil)
+			BadgeHop(self, elapsed, math.max(6, (p.aspectsize or 22) * 0.45), big, self.noneWarn and ((tonumber(p.aspectnonesize) or NONE_GROW * 100) / 100) or nil)
 		end
 		self.halo:Show()
 	end
 end
 
+-- What was last known, kept with your character for a couple of minutes: a /reload in a running match
+-- (where nothing can be read) picks it up again.
+local KEEP_SECONDS = 180
+local function Clock() return (time or GetServerTime or GetTime)() end -- (the clock on the wall: it runs on through a reload)
+local function KeepSeen(what, value)
+	local c = YaHT.db and YaHT.db.char
+	if not c or value == nil then return end
+	c.seen = c.seen or {}
+	c.seen[what], c.seen[what .. "At"] = value, Clock()
+end
+local function KeptSeen(what)
+	local c = YaHT.db and YaHT.db.char
+	local s = c and c.seen
+	if not s or s[what] == nil or type(s[what .. "At"]) ~= "number" then return nil end
+	local age = Clock() - s[what .. "At"]
+	if age < 0 or age > KEEP_SECONDS then return nil end
+	return s[what]
+end
+YaHT.KeepSeen, YaHT.KeptSeen = KeepSeen, KeptSeen
+
 local function CheckAspect()
 	local key, icon = ReadAspect()
+	if key == nil and badge.aspect == nil and AurasLocked() then
+		local kept = KeptSeen("aspect")
+		if kept and ASPECT_NAMES[kept] then
+			badge.aspect, badge.iconTex = kept, nil
+			if YaHT.Record then YaHT:Record("aspect", "after a reload in a match: going on with the aspect last known (" .. kept .. ")") end
+		end
+	end
 	if key == nil then
 		-- hidden (in combat): keep the aspect we last saw; casting one is still noticed
 		if not badge.hidden and YaHT.debug then
@@ -2291,6 +2560,7 @@ local function CheckAspect()
 		end
 		badge.aspect, badge.iconTex = key, icon
 	end
+	KeepSeen("aspect", badge.aspect)
 	SetBadgeIcon()
 	badge.judge = 0 -- judge right away
 	if AspectLevel(YaHT.db.profile) then badge:Show() end
@@ -2383,6 +2653,23 @@ end
 
 -- "Preview all alerts" (Alerts page): every alert shows for a few seconds.
 local PREVIEW_TIME = 6
+-- A look at one warning for a few seconds, wherever you are: the options call these when its size or words change
+function YaHT:PreviewNoAspect(sec)
+	local p = self.db.profile
+	if not badge or not p.aspect or not p.aspectwarnnone or not p.lock then return end
+	badge.nonePreviewUntil = GetTime() + (sec or 5)
+	badge.judge = 0
+	badge:Show()
+end
+function YaHT:PreviewTrueshot(sec)
+	local p = self.db.profile
+	if not trueshot.frame or not trueshot.def.on(p) or not p.lock then return end
+	local now = GetTime()
+	if not trueshot.frame.proc then trueshot:Start(false, now, sec or 5, nil, true) end
+	trueshot.frame.previewUntil = now + (sec or 5)
+	if trueshotWatch then trueshotWatch:Show() end
+end
+
 function YaHT:PreviewAlerts()
 	local now = GetTime()
 	local p = self.db.profile
@@ -2392,7 +2679,7 @@ function YaHT:PreviewAlerts()
 			icon.frame.previewUntil = now + PREVIEW_TIME
 		end
 	end
-	for _, icon in ipairs({sniper, trueshot}) do
+	for _, icon in ipairs({sniper, trueshot, recup}) do
 		if icon.def.on(p) then
 			icon:Start(false, now, PREVIEW_TIME)
 			icon.frame.previewUntil = now + PREVIEW_TIME
@@ -2423,8 +2710,10 @@ function YaHT:ApplyProcSettings()
 	racial:Apply()
 	raptor:Apply()
 	sniper:Apply()
+	recup:Apply()
 	trueshot:Apply()
 	if trueshotWatch then trueshotWatch:Show() end -- (look again: a setting may have changed)
+	if YaHT.CheckPlains and racial.frame then pcall(YaHT.CheckPlains) end
 	ApplyAspect()
 end
 
@@ -2540,6 +2829,7 @@ function YaHT:InitProcs()
 	end
 	-- Sniper Shot: started by your cast too (its picture from your spellbook, when it is there)
 	self.sniperFrame = sniper:Create()
+	self.recupFrame = YaHT.recupIcon:Create() -- (through YaHT: the setup function may only name 60 things from outside)
 	do
 		local get = C_Spell and C_Spell.GetSpellInfo
 		local ok, info = false, nil
@@ -2551,7 +2841,7 @@ function YaHT:InitProcs()
 	castWatch = NewWatcher("CastBuffs", 0.2,
 		{{"UNIT_SPELLCAST_SUCCEEDED", "player"}},
 		CheckCastBuffs,
-		function() return bestial.frame.proc or rapid.frame.proc or racial.frame.proc or sniper.frame.proc end,
+		function() return bestial.frame.proc or rapid.frame.proc or racial.frame.proc or sniper.frame.proc or YaHT.recupFrame.proc end,
 		function(event, unit, _, spellID) if unit == "player" then OnCast(spellID) end end)
 	self.castBuffWatch = castWatch
 
@@ -2560,7 +2850,7 @@ function YaHT:InitProcs()
 	self.trueshotFrame = trueshot:Create()
 	trueshotWatch = NewWatcher("Trueshot", 0.5,
 		{{"UNIT_AURA", "player"}, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED",
-			"PLAYER_TALENT_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", {"UNIT_SPELLCAST_SUCCEEDED", "player"}},
+			"PLAYER_TALENT_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_UPDATE_RESTING", {"UNIT_SPELLCAST_SUCCEEDED", "player"}},
 		CheckTrueshot,
 		function()
 			local f = trueshot.frame
@@ -2568,7 +2858,8 @@ function YaHT:InitProcs()
 			local p = YaHT.db.profile
 			if not p.trueshot or not p.lock or not TrueshotKnown() then return false end
 			if aura.up == nil then return not (InCombatLockdown and InCombatLockdown()) end
-			return aura.up == false and not f.proc
+			-- missing: keep looking, also while the reminder shows (you may walk into a city or take a flight)
+			return aura.up == false
 		end,
 		function(event, ...)
 			if event == "SPELLS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
@@ -2576,11 +2867,17 @@ function YaHT:InitProcs()
 				for k in pairs(bookKnown) do bookKnown[k] = nil end
 				if event == "PLAYER_TALENT_UPDATE" then castSeen.sniper, castSeen.trueshot = nil, nil end
 				if event == "PLAYER_ENTERING_WORLD" then aura.holdUntil = GetTime() + 3 end
-				local now = (SniperKnown() and 1 or 0) + (TrueshotKnown() and 2 or 0)
+				local now = (SniperKnown() and 1 or 0) + (TrueshotKnown() and 2 or 0) + (YaHT.RecupKnown() and 4 or 0)
 				if now ~= aura.known then
 					local first = aura.known == nil
 					aura.known = now
 					if not first or now > 0 then YaHT:ApplyProcSettings() end
+				end
+			elseif event == "PLAYER_DEAD" then
+				-- you died: every buff is gone, the aura with them
+				if aura.up ~= false then
+					aura.up = false
+					if YaHT.Record then YaHT:Record("trueshot", "you died: Trueshot Aura is off until you put it on") end
 				end
 			elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 				-- you cast it: the game shows that even in a fight, where it hides your buffs
@@ -2600,13 +2897,21 @@ function YaHT:InitProcs()
 		true)
 	self.trueshotWatch = trueshotWatch
 
+	-- Plainsrunning: looked at whenever your buffs change, and when a fight starts or ends
+	self.plainsWatch = NewWatcher("Plainsrunning", 0.5,
+		{{"UNIT_AURA", "player"}, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD"},
+		YaHT.CheckPlains,
+		function() return false end, -- nothing to poll: the game says when your buffs change
+		function(event) if event == "PLAYER_ENTERING_WORLD" then YaHT.PlainsNewWorld() end end,
+		true)
+
 	-- aspect badge: re-reads your aspect only when your buffs change, and
 	-- re-judges when a fight or Auto Shot starts or stops
 	badge = CreateBadge()
 	self.aspectFrame = badge
 	aspectWatch = NewWatcher("Aspect", 1,
 		{{"UNIT_AURA", "player"}, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-			"START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "PLAYER_ENTERING_WORLD", {"UNIT_SPELLCAST_SUCCEEDED", "player"},
+			"START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "PLAYER_ENTERING_WORLD", "PLAYER_DEAD", {"UNIT_SPELLCAST_SUCCEEDED", "player"},
 			{"UNIT_COMBAT", "player"}},
 		CheckAspect,
 		function() return false end, -- nothing to poll: events are enough
@@ -2658,6 +2963,13 @@ function YaHT:InitProcs()
 							end
 						end
 					end
+				end
+			elseif event == "PLAYER_DEAD" then
+				-- you died: every buff is gone, your aspect with them (known even where the game hides buffs)
+				if badge.aspect ~= "NONE" then
+					aspectInstance = nil
+					badge.aspect, badge.iconTex = "NONE", nil
+					if YaHT.Record then YaHT:Record("aspect", "you died: no aspect until you put one on") end
 				end
 			elseif event == "PLAYER_REGEN_DISABLED" then aspectWatch.inCombat = true
 			elseif event == "PLAYER_REGEN_ENABLED" then aspectWatch.inCombat = false

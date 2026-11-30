@@ -1,3 +1,10 @@
+-- (the "New" marks are tested here with the list of the version that brought these pages: 1.5.7's)
+YaHT.newIn = {version = YaHT.version,
+  pages = {"alerts/weavepage", "alerts/macrospage", "alerts/procspage/quickstrikespage", "bar/lookpage", "alerts/rangepage",
+    "alerts/aspectpage", "alerts/procspage", "advanced/timingpage", "alerts/procspage/raptorpage", "alerts/procspage/mongoosepage"},
+  keys = {"cuehead", "withhead", "weave", "weaveboxes", "weavemacro", "swaphead", "autoswap", "macroset", "aspectnonebig",
+    "quickstrikes", "barstyle", "castbardir", "castbarreload", "castbarwind", "castbartext", "rangeyardsstyle",
+    "meleeresets", "feignresets", "raptorafter", "mongooseafter"}}
 -- Weave cues: "Walk in" when your bow has just fired, "Walk out" when your melee weapon has swung.
 local ev, mev
 for _,f in ipairs(frames) do if f.events.PLAYER_LOGIN then ev=f end end

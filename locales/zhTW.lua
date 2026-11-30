@@ -672,6 +672,22 @@ local L = {
 ["When you fire %s, its icon shows next to the bar: grey, with a clock sweep and a countdown, for its 15 second cooldown. When it is ready again the icon lights up for a moment, then goes away. Only for a hunter who has it."] = "施放%s後，它的圖示顯示在計時條旁：灰色，帶時鐘掃描和倒數，持續15秒冷卻。冷卻結束時圖示亮起片刻，然後消失。僅對擁有該技能的獵人顯示。",
 ["A reminder: the %s icon shows next to the bar only while you do NOT have it on, and goes the moment you cast it. In a fight the game hides your buffs, so there it goes by what was seen before the fight and by your own cast. Only for a hunter who has it."] = "提醒：只有在你沒有%s時，它的圖示才顯示在計時條旁，施放後立即消失。戰鬥中遊戲會隱藏你的增益，所以戰鬥中依據戰鬥前看到的狀態和你自己的施法。僅對擁有該技能的獵人顯示。",
 ["%s missing"] = "缺少%s",
+["No aspect: not in cities and inns"] = "無守護：在城市和旅店中不提示",
+["Out of a fight, the no-aspect warning stays away while you are resting: in a city or an inn. In a fight it still shows."] = "脫離戰鬥時，只要你處於休息狀態（城市或旅店中），無守護警告就不會出現。戰鬥中仍會顯示。",
+["No aspect: not on a flight"] = "無守護：飛行途中不提示",
+["The no-aspect warning stays away while you ride a flight path."] = "搭乘飛行路線時，無守護警告不會出現。",
+["Not in cities and inns"] = "在城市和旅店中不提示",
+["Out of a fight, the reminder stays away while you are resting: in a city or an inn. In a fight it still shows."] = "脫離戰鬥時，只要你處於休息狀態（城市或旅店中），提醒就不會出現。戰鬥中仍會顯示。",
+["Not on a flight"] = "飛行途中不提示",
+["The reminder stays away while you ride a flight path."] = "搭乘飛行路線時，提醒不會出現。",
+["No aspect: size"] = "無守護：大小",
+["How big the badge grows while it warns that you have no aspect, in percent of its usual size."] = "警告你沒有守護時徽記放大的程度，以其平常大小的百分比計。",
+["No aspect: words"] = "無守護：文字",
+["The words above the badge while it warns. Write your own, or leave the box empty for no words."] = "警告時徽記上方的文字。可以自己填寫，留空則不顯示文字。",
+["Words above it"] = "上方的文字",
+["The words above the reminder. Write your own, or leave the box empty for no words."] = "提醒上方的文字。可以自己填寫，留空則不顯示文字。",
+["No Trueshot Aura"] = "沒有強擊光環",
+["With the %s talent, your Serpent Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for those 15 seconds, from the moment you cast Serpent Sting. Only for a hunter who has the talent."] = "擁有%s天賦時，你的毒蛇釘刺會讓你在15秒內施法時也能恢復法力。從你施放毒蛇釘刺起，圖示顯示這15秒。僅對擁有該天賦的獵人顯示。",
 }
 
 YaHT.L = L

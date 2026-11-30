@@ -270,7 +270,16 @@ local function procChildren() local n = 0
   for _, b in ipairs(f.nav) do if b.shown and b.page:find("alerts/procspage/", 1, true) then n = n + 1 end end return n end
 M.Show("alerts") assert(procChildren() == 0, "proc pages listed outside their section")
 assert(f.lock.shown, "Lock bar should stay in view on other pages")
-M.Show("alerts/procspage") assert(procChildren() == 9, "proc pages not listed inside their section")
+M.Show("alerts/procspage") assert(procChildren() == 7, "proc pages not listed inside their section") -- (three more only for a hunter who has them)
+do -- a hunter with Sniper Shot, Trueshot Aura and Rapid Recuperation gets their three pages too, and the list still fits
+  local s, t, r = YaHT.SniperKnown, YaHT.TrueshotKnown, YaHT.RecupKnown
+  YaHT.SniperKnown, YaHT.TrueshotKnown, YaHT.RecupKnown = function() return true end, function() return true end, function() return true end
+  M.Show("alerts/procspage") assert(procChildren() == 10, "a Marksmanship hunter should get the three pages: "..procChildren())
+  local low = 0 for _, b in ipairs(f.nav) do if b.shown then low = low + b.rowH end end
+  assert(low + 16 <= 700 - 50 - 10 + 1, "the full list should still fit: "..low)
+  YaHT.SniperKnown, YaHT.TrueshotKnown, YaHT.RecupKnown = s, t, r
+  M.Show("alerts/procspage")
+end
 
 -- a dropdown whose order is worked out by a function (the glow styles)
 click(row("procglow").widget)

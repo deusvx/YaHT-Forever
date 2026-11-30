@@ -44,7 +44,7 @@ for _, r in ipairs(M.rows) do assert(not (r.item and r.item.path and r.item.path
 local t1, t2, t3 = grid.tiles[1], grid.tiles[2], grid.tiles[3]
 assert(t1.shown and t1.pic.tex and t1.name.txt == "Auto Shot" and t1.add.text.txt == "Add", "a card: picture, name, Add")
 assert(t1.point[5] == t2.point[5] and t2.point[4] > t1.point[4] and t3.point[5] < t1.point[5], "two cards to a row")
-assert(t1.newTag and t1.newTag.shown, "a new macro's card carries New")
+assert(not (t1.newTag and t1.newTag.shown), "a macro from an earlier version no longer carries New")
 -- the macro itself is on its card too, as you would type it
 assert(t1.code.txt == t1.macro.body and t1.code.txt:find("/cast !Auto Shot", 1, true), "a card should show its macro's text")
 -- ... in a box you can click into: clicking selects it all (for Ctrl+C); typing in it changes nothing
@@ -85,7 +85,7 @@ assert(page.args.autotitle.hidden() and not page.args.focvipertitle.hidden() and
 assert(YaHT:AddMacro("focviper") == true and macros[#macros].body:find("@focus", 1, true), "a focus macro should cast on the focus")
 assert(YaHT:AddMacro("petcare") == true and macros[#macros].body:find("mod:shift", 1, true))
 page.args.macroset.set(nil, "PVE")
-assert(YaHT:IsNew("key", "fdtraptitle") and YaHT:IsNew("key", "macroset"), "the new macros should carry New")
+assert(not YaHT:IsNew("key", "fdtraptitle") and not YaHT:IsNew("key", "macroset"), "the macros came in 1.5.7: not New any more")
 M.Show("bar/lookpage")
 for _, r in ipairs(M.rows) do assert(not (r.pic and r.pic.shown and r.item and r.item.opt and r.item.opt.type == "header"), "other pages' titles have no picture") end
 -- Add again: no second copy, and a changed text is put back
