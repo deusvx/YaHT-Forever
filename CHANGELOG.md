@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.9
+- Fixed: Lone Wolf was never recognised on Forever, so NO PET showed in fights for hunters who play
+  without a pet on purpose. The talent is now found by its number, and NO PET stays away. PET OUT
+  still warns when you bring a pet out in a fight with Lone Wolf talented.
+- The Lone Wolf look (the silver scope bar) is off to start with. Because the talent was never
+  recognised, nobody had it come on by itself; it stays a choice under The bar > Lone Wolf, set to
+  Automatic or Always. The pet warnings no longer need the look to know the talent.
+- New: Match EllesmereUI (The bar > Look, shown when EllesmereUI is running). One button gives the
+  bar its look: a flat color, a one pixel black edge, a dark see-through background and its font,
+  in white or in the color EllesmereUI is themed in. "Put my look back" restores what you had.
+  The bar's size and place, your icons and your warnings stay as they are.
+- New border choice for the bar: "Thin line", a one pixel edge in any color.
+
 ## 1.5.8
 - New icon: Rapid Recuperation (Marksmanship). It shows for the 15 seconds after your Serpent Sting,
   above the bar at its left end. Only for a hunter who has the talent.

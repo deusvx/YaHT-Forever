@@ -108,6 +108,42 @@ IsPlayerSpell = function(id) if id == 155228 then return true end return oldKnow
 fire("PLAYER_REGEN_ENABLED") run(0.1) advance(6)
 fire("PLAYER_REGEN_DISABLED") run(4)
 assert(not a.text.shown, "NO PET with Lone Wolf known")
+-- ON FOREVER Lone Wolf is a talent that is always on: the game does not find it by its name, only by its number
+do
+  local wasInfo, wasKnown = C_Spell.GetSpellInfo, IsPlayerSpell
+  C_Spell.GetSpellInfo = function() return nil end
+  IsPlayerSpell = function(id) return id == 415370 end
+  advance(6) assert(YaHT.LoneWolfKnown() == true, "Lone Wolf should be known by its Forever number")
+  -- in a fight a "no" does not count: what was known stands (and NO PET stays away)
+  IsPlayerSpell = function() return false end
+  local wasLock = InCombatLockdown
+  InCombatLockdown = function() return true end
+  advance(6) assert(YaHT.LoneWolfKnown() == true, "in a fight, Lone Wolf known before must still count")
+  -- out of the fight the game's answer is the truth again
+  InCombatLockdown = function() return false end
+  advance(6) assert(YaHT.LoneWolfKnown() == false, "out of a fight a 'no' is believed (a respec)")
+  InCombatLockdown = wasLock
+  C_Spell.GetSpellInfo, IsPlayerSpell = wasInfo, wasKnown
+  advance(6) assert(YaHT.LoneWolfKnown() == true)
+end
+-- IN A RUNNING BATTLEGROUND MATCH the game may not say you have the talent: what was known before stands
+do
+  assert(YaHT.db.char.loneWolf == true, "that you have Lone Wolf should be kept with your character")
+  local wasInfo = C_Spell.GetSpellInfo
+  C_PvP = C_PvP or {}
+  local wasState = C_PvP.GetActiveMatchState
+  C_PvP.GetActiveMatchState = function() return 3 end
+  C_Spell.GetSpellInfo = function() return nil end
+  advance(6)
+  assert(YaHT.LoneWolfKnown() == true, "in a match, Lone Wolf known before must still count")
+  -- out of the match the game's own answer counts again (a respec is picked up)
+  C_PvP.GetActiveMatchState = function() return 0 end
+  advance(6)
+  assert(YaHT.LoneWolfKnown() == false and YaHT.db.char.loneWolf == nil, "out of a match the game's answer is the truth")
+  C_Spell.GetSpellInfo = wasInfo
+  advance(6) assert(YaHT.LoneWolfKnown() == true)
+  C_PvP.GetActiveMatchState = wasState
+end
 C_Spell.GetSpellInfo, IsPlayerSpell = oldInfo, oldKnown
 fire("PLAYER_REGEN_ENABLED") run(0.1) advance(6)
 sounds = {{}, {}}
@@ -173,4 +209,18 @@ DEFAULT_CHAT_FRAME.AddMessage = function(self, msg) if msg:find("Pet: out", 1, t
 SlashCmdList["YAHT"]("pet")
 DEFAULT_CHAT_FRAME.AddMessage = add
 assert(line and line:find("out true | dead false", 1, true), "/yaht pet: "..tostring(line))
+-- THE LONE WOLF LOOK OFF (its default): the talent is still known to the warnings, and NO PET stays away
+do
+  local wasKnown = IsPlayerSpell
+  IsPlayerSpell = function(id) return id == 415370 end
+  db.lonewolf = "OFF" YaHT:ApplySettings()
+  advance(6)
+  assert(YaHT:LoneWolfMode() == false and YaHT.LoneWolfKnown() == true, "the look is off, the talent is known")
+  exists = false fire("UNIT_PET", "player") fire("PLAYER_REGEN_ENABLED") run(0.2)
+  fire("PLAYER_REGEN_DISABLED") run(4)
+  assert(not (a.text.shown and a.text.txt == "NO PET"), "NO PET must stay away with Lone Wolf, also with its look off")
+  fire("PLAYER_REGEN_ENABLED") run(0.2)
+  IsPlayerSpell = wasKnown
+  assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
+end
 print("OK35")

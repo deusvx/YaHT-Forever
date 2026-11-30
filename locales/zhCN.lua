@@ -688,6 +688,14 @@ local L = {
 ["The words above the reminder. Write your own, or leave the box empty for no words."] = "提醒上方的文字。可以自己填写，留空则不显示文字。",
 ["No Trueshot Aura"] = "没有强击光环",
 ["With the %s talent, your Serpent Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for those 15 seconds, from the moment you cast Serpent Sting. Only for a hunter who has the talent."] = "拥有%s天赋时，你的毒蛇钉刺会让你在15秒内施法时也能恢复法力。从你施放毒蛇钉刺起，图标显示这15秒。仅对拥有该天赋的猎人显示。",
+["Match EllesmereUI"] = "匹配 EllesmereUI",
+["Gives the bar EllesmereUI's look: a flat, bright color (EllesmereUI's own), a one pixel black edge, a dark see-through background and its font. Its size, its place, your icons and your warnings stay as they are."] = "让计时条采用 EllesmereUI 的外观：明亮的纯色填充（EllesmereUI 自己的颜色）、一像素黑边、半透明深色背景及其字体。大小、位置、你的图标和警告保持不变。",
+["Put my look back"] = "恢复我的外观",
+["Puts the bar back to how it looked before you matched EllesmereUI."] = "把计时条恢复到匹配 EllesmereUI 之前的样子。",
+["Bar color for the match"] = "匹配时的计时条颜色",
+["White: a plain bright white bar. EllesmereUI's color: the color EllesmereUI itself is themed in. Press Match EllesmereUI again after changing this."] = "白色：纯净明亮的白色计时条。EllesmereUI 的颜色：EllesmereUI 自身主题所用的颜色。更改后请再按一次“匹配 EllesmereUI”。",
+["White"] = "白色",
+["EllesmereUI's color"] = "EllesmereUI 的颜色",
 }
 
 YaHT.L = L

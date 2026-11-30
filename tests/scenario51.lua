@@ -20,7 +20,7 @@ local function run(sec) for k = 1, math.floor(sec/dt + 0.5) do advance(dt)
 local function fire(e, ...) w.scripts.OnEvent(w, e, ...) end
 
 -- off to start with for a hunter without the talent: nothing changes
-assert(db.lonewolf == "AUTO" and YaHT:LoneWolfMode() == false, "the mode should be off without Lone Wolf")
+assert(db.lonewolf == "OFF" and YaHT:LoneWolfMode() == false, "the look should start out off")
 assert(YaHT.Look(db, "timercolor") == db.timercolor and not m.scope, "the normal look changed")
 
 -- Always: the bar takes its Lone Wolf colours and the wolf's head shows
@@ -108,8 +108,9 @@ local page = opts.args.bar.args.lonewolfpage.args
 assert(page.lonewolf and page.lonewolfcolor and page.lonewolfglowcolor and page.lonewolfstyle and page.lonewolfheight and page.lonewolfpet, "the Lone Wolf settings are missing")
 db.lonewolf = "ALWAYS" db.lonewolfcolor.r = 0
 page.reset.func()
-assert(db.lonewolf == "AUTO" and db.lonewolfcolor.r ~= 0, "Reset this page left the Lone Wolf settings")
+assert(db.lonewolf == "OFF" and db.lonewolfcolor.r ~= 0, "Reset this page left the Lone Wolf settings")
 -- YaHT's own window draws the page, with every setting on it
+db.lonewolf = "AUTO" -- (the look on: its settings show; switched off, the page hides them)
 SlashCmdList["YAHT"]("")
 local M = YaHT.menu
 M.Show("bar/lonewolfpage")

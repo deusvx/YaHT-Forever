@@ -26,6 +26,7 @@ local IDLE_DELAY = 3     -- seconds of shooting without the pet attacking before
 local GONE_GRACE = 2     -- a pet must be missing this long in a fight before NO PET (it may just be on its way)
 local PETLESS_FIGHTS = 3 -- this many fights in a row without a pet: you hunt without one, NO PET stops
 local LONE_WOLF = "Lone Wolf"
+local LONE_WOLF_IDS = {415370, 1310684} -- Forever: the talent, and the buff it gives you (155228 is the modern game's)
 local LOW_EDGE = 0.02    -- the low warning fades in over this much health around the threshold
 local LINE_GAP = 2
 local PULSE_LOW, PULSE_TIME = 0.45, 0.5
@@ -71,11 +72,22 @@ end
 -- Hunting without a pet on purpose (a Lone Wolf build): NO PET would only nag.
 -- Asked by name, since the spell's number on Forever isn't known; the game only
 -- answers by name for a spell you have. Kept for a few seconds between looks.
+-- While a battleground match runs the game answers addons very little (your buffs are locked away, and
+-- asking about a spell can come back empty): there, what was known before the match stands. It is kept
+-- with your character, so a reload in a match does not lose it either.
+local function MatchRunning()
+	local ask = C_PvP and C_PvP.GetActiveMatchState
+	if type(ask) ~= "function" then return false end
+	local ok, state = pcall(ask)
+	return ok and not IsSecret(state) and state == 3
+end
 local loneWolf, loneWolfAt = false, nil
+local wolfSaid
 local function LoneWolf()
 	local now = GetTime()
 	if loneWolfAt and now - loneWolfAt < 5 then return loneWolf end
 	loneWolfAt, loneWolf = now, false
+	local char = YaHT.db and YaHT.db.char
 	local id
 	if C_Spell and type(C_Spell.GetSpellInfo) == "function" then
 		local ok, info = pcall(C_Spell.GetSpellInfo, LONE_WOLF)
@@ -85,10 +97,38 @@ local function LoneWolf()
 		local ok, _, _, _, _, _, _, sid = pcall(GetSpellInfo, LONE_WOLF)
 		if ok then id = Plain(sid) end
 	end
+	local byName = false
 	if type(id) == "number" then
 		for _, fn in ipairs({IsPlayerSpell, IsSpellKnown}) do
-			if Ask(fn, id) then loneWolf = true end
+			if Ask(fn, id) then loneWolf, byName = true, true end
 		end
+	end
+	-- By its number too. On Forever Lone Wolf is a talent that is always on, not a spell in your book,
+	-- and the game does not find such a talent by its name: so asking by name alone never said yes
+	-- (seen: NO PET in a raid with Lone Wolf). Its numbers there: the talent, and the buff it gives.
+	local byNumber = false
+	for _, n in ipairs(LONE_WOLF_IDS) do
+		for _, fn in ipairs({IsPlayerSpell, IsSpellKnown}) do
+			if Ask(fn, n) then loneWolf, byNumber = true, true end
+		end
+	end
+	-- In a fight, and while a battleground match runs, the game answers addons little: a "no" there
+	-- does not count, and what was known before stands. Out of both, its answer is the truth (a respec
+	-- is picked up).
+	local fighting = (InCombatLockdown and InCombatLockdown()) and true or false
+	local unsure = fighting or MatchRunning()
+	if loneWolf then
+		if char then char.loneWolf = true end
+	elseif unsure then
+		if char and char.loneWolf then loneWolf = true end
+	elseif char then
+		char.loneWolf = nil
+	end
+	local said = (byName and "by name" or "not by name") .. ", " .. (byNumber and "by number" or "not by number")
+		.. (unsure and (loneWolf and ", unsure: kept from before" or ", unsure") or "")
+	if wolfSaid ~= said then
+		wolfSaid = said
+		if YaHT.Record then YaHT:Record("pet", "Lone Wolf " .. (loneWolf and "yes" or "no") .. ": " .. said) end
 	end
 	return loneWolf
 end
@@ -191,7 +231,8 @@ local function Judge()
 
 	-- You have the Lone Wolf talent and a pet is out in a fight: it costs you the bonus.
 	-- (Only with the talent itself: with the look set to "Always" a pet out is just regular hunting.)
-	if not preview and not state and p.lonewolfpet and p.lonewolf == "AUTO" and LoneWolf() then
+	-- (it does not need the Lone Wolf look: the look can be off and the warnings still know the talent)
+	if not preview and not state and p.lonewolfpet and p.lonewolf ~= "ALWAYS" and LoneWolf() then
 		local fighting = watch.inCombat or (InCombatLockdown and InCombatLockdown()) or false
 		local exists, dead = PetState()
 		if fighting and exists and dead == false and not PlayerAway() then state = "OUT" end

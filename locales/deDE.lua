@@ -691,6 +691,14 @@ local L = {
 ["The words above the reminder. Write your own, or leave the box empty for no words."] = "Die Worte über der Erinnerung. Schreib deine eigenen oder lass das Feld leer für keine Worte.",
 ["No Trueshot Aura"] = "Keine Aura des Volltreffers",
 ["With the %s talent, your Serpent Sting gives you 15 seconds in which your mana keeps coming back while you cast. Its icon shows for those 15 seconds, from the moment you cast Serpent Sting. Only for a hunter who has the talent."] = "Mit dem Talent %s gibt dir dein Schlangenbiss 15 Sekunden, in denen dein Mana auch beim Wirken zurückkommt. Das Symbol zeigt diese 15 Sekunden, ab dem Moment, in dem du Schlangenbiss wirkst. Nur für Jäger, die das Talent haben.",
+["Match EllesmereUI"] = "EllesmereUI angleichen",
+["Gives the bar EllesmereUI's look: a flat, bright color (EllesmereUI's own), a one pixel black edge, a dark see-through background and its font. Its size, its place, your icons and your warnings stay as they are."] = "Gibt der Leiste das Aussehen von EllesmereUI: eine flache, kräftige Farbe (die von EllesmereUI selbst), ein schwarzer Rand von einem Pixel, ein dunkler durchscheinender Hintergrund und dessen Schrift. Größe, Position, deine Symbole und deine Warnungen bleiben, wie sie sind.",
+["Put my look back"] = "Mein Aussehen zurück",
+["Puts the bar back to how it looked before you matched EllesmereUI."] = "Stellt die Leiste so wieder her, wie sie vor dem Angleichen an EllesmereUI aussah.",
+["Bar color for the match"] = "Leistenfarbe beim Angleichen",
+["White: a plain bright white bar. EllesmereUI's color: the color EllesmereUI itself is themed in. Press Match EllesmereUI again after changing this."] = "Weiß: eine schlichte, helle weiße Leiste. Farbe von EllesmereUI: die Farbe, in der EllesmereUI selbst gehalten ist. Danach noch einmal EllesmereUI angleichen drücken.",
+["White"] = "Weiß",
+["EllesmereUI's color"] = "Farbe von EllesmereUI",
 }
 
 YaHT.L = L

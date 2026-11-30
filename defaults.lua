@@ -237,7 +237,7 @@ function YaHT:LoadDefaults()
 			trackerall = false,
 			trackerlayer = "BACK",
 			trackerpolish = false,
-			lonewolf = "AUTO",
+			lonewolf = "OFF", -- (was AUTO; but on Forever the talent was never recognised, so nobody had the look by itself: it stays a choice)
 			meleeresets = true,   -- a melee swing restarts the shot's reload (Forever)
 			feignresets = true,   -- Feign Death restarts it too, from the moment the feign ends
 			weave = false,       -- weave cues: "Walk in" after your shot, "Walk out" after your swing
@@ -249,6 +249,7 @@ function YaHT:LoadDefaults()
 			weaveinsoundkit = "BLADE",
 			weaveoutsound = false,
 			weaveoutsoundkit = "BOWPULL",
+			euicolor = "WHITE",      -- Match EllesmereUI: the reload in white, or ACCENT = EllesmereUI's own colour
 			barstyle = "YAHT",       -- or CASTBAR: blue reload, green stand-still part, name and time on the bar
 			castbardir = "DRAIN",    -- the stand-still part runs down (DRAIN) or up (FILL)
 			castbartext = true,

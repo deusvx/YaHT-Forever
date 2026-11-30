@@ -18,7 +18,7 @@ YaHT = select(2, ...)
 local L = YaHT.L
 -- Non-English locale tables only translate some strings; fall back to the key.
 setmetatable(L, {__index = function(t, k) return k end})
-YaHT.version = "1.5.8"
+YaHT.version = "1.5.9"
 
 ---------------------------------------------------------------------------
 -- API compatibility helpers
@@ -196,6 +196,7 @@ local MEDIA = {
 		["None"] = "Interface\\None",
 		["Blizzard Dialog"] = "Interface\\DialogFrame\\UI-DialogBox-Border",
 		["Blizzard Tooltip"] = "Interface\\Tooltips\\UI-Tooltip-Border",
+		["Thin line"] = "Interface\\Buttons\\WHITE8X8", -- one pixel, in the border's colour
 	},
 }
 local defaultMedia = {
@@ -213,6 +214,87 @@ function YaHT:ListMedia(mediaType)
 		for _, name in pairs(SML:List(mediaType) or {}) do list[name] = name end
 	end
 	return list
+end
+
+---------------------------------------------------------------------------
+-- Matching EllesmereUI (asked for: "an option for yaht to match the bar color and such of it").
+-- EllesmereUI draws its bars flat: one plain colour, a one pixel black edge, a dark see-through
+-- ground, its own font. "Match EllesmereUI" gives the Auto Shot bar that look, in EllesmereUI's own
+-- bright colour; what you had is kept, so one more click puts it back.
+-- (Only the look of the bar: its size, its place, the icons and the warnings stay yours.)
+---------------------------------------------------------------------------
+local EUI_FILL = {r = 0.047, g = 0.824, b = 0.624}  -- EllesmereUI's own bright green (#0CD29F), unless it names another
+local EUI_STOP = {r = 1.000, g = 0.360, b = 0.200}  -- a bright "act now" red for the stand-still part
+function YaHT:EllesmereLoaded()
+	local ask = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	if type(ask) ~= "function" then return false end
+	local ok, loaded = pcall(ask, "EllesmereUI")
+	return ok and not IsSecret(loaded) and loaded and true or false
+end
+-- the settings the match changes, and what it sets them to
+function YaHT:EllesmereLook()
+	-- The reload: plain bright white (asked for: "make the main bar white though, but ellesmere style
+	-- coloring and brightness"), or, with euicolor = "ACCENT", the colour EllesmereUI itself is themed in.
+	local fill = {r = 1, g = 1, b = 1}
+	if self.db.profile.euicolor == "ACCENT" then
+		fill = EUI_FILL
+		local ui = type(EllesmereUI) == "table" and EllesmereUI or nil
+		local accent = ui and ui.ELLESMERE_GREEN
+		if type(accent) == "table" and not IsSecret(accent) and type(accent.r) == "number" and type(accent.g) == "number" and type(accent.b) == "number" then
+			fill = accent
+		end
+	end
+	local look = {
+		statusbar = "Solid",
+		timercolor = {r = fill.r, g = fill.g, b = fill.b},
+		drawcolor = {r = EUI_STOP.r, g = EUI_STOP.g, b = EUI_STOP.b},
+		enablebackground = true, background = "Solid",
+		backgroundcolor = {r = 0, g = 0, b = 0, a = 0.5},
+		enableborder = true, border = "Thin line",
+		bordercolor = {r = 0, g = 0, b = 0},
+		-- (its size stays yours: the first try made the bar 14 high like EllesmereUI's cast bar, and that was wrong)
+		glow = false, sparkmode = "OFF",
+		textcolor = {r = 1, g = 1, b = 1, a = 1},
+	}
+	-- EllesmereUI's own font, when it is one the shared font list knows
+	local db = type(EllesmereUIDB) == "table" and EllesmereUIDB or nil
+	local name = db and type(db.fonts) == "table" and db.fonts.global or nil
+	if type(name) == "string" and SML and SML.IsValid and SML:IsValid("font", name) then look.font = name end
+	return look
+end
+local function CopyValue(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = CopyValue(x) end
+	return t
+end
+function YaHT:MatchEllesmere()
+	local p = self.db.profile
+	local look = self:EllesmereLook()
+	if type(p.euibackup) == "table" then
+		-- matched before: anything an earlier match changed that this one leaves alone goes back to yours
+		for k, v in pairs(p.euibackup) do
+			if look[k] == nil and k ~= "font" then p[k] = CopyValue(v) end
+		end
+	end
+	if not p.euibackup then
+		local was = {}
+		for k in pairs(look) do was[k] = CopyValue(p[k]) end
+		was.font = CopyValue(p.font) -- (kept even when the font was not changed this time)
+		p.euibackup = was
+	end
+	for k, v in pairs(look) do p[k] = CopyValue(v) end
+	self:ApplySettings()
+	return true
+end
+function YaHT:UndoEllesmere()
+	local p = self.db.profile
+	local was = p.euibackup
+	if type(was) ~= "table" then return false end
+	for k, v in pairs(was) do p[k] = CopyValue(v) end
+	p.euibackup = nil
+	self:ApplySettings()
+	return true
 end
 
 function YaHT:GetMedia(mediaType, mediaName)
@@ -1021,19 +1103,22 @@ function YaHT:ApplySettings()
 
 	backdrop.edgeFile = config.enableborder and self:GetMedia("border", config.border) or nil
 	backdrop.tile = true
-	backdrop.edgeSize = 10
+	-- ("Thin line": a one pixel edge right around the bar, in place of a drawn frame)
+	local thin = config.enableborder and config.border == "Thin line"
+	local inset = thin and 0 or 3
+	backdrop.edgeSize = thin and 1 or 10
 	backdrop.tileSize = 1
-	backdrop.insets.left = 3
-	backdrop.insets.right = 3
-	backdrop.insets.top = 3
-	backdrop.insets.bottom = 3
+	backdrop.insets.left = inset
+	backdrop.insets.right = inset
+	backdrop.insets.top = inset
+	backdrop.insets.bottom = inset
 
 	if f.border.SetBackdrop then
 		f.border:SetBackdrop(backdrop)
 		f.border:SetBackdropBorderColor(config.bordercolor.r, config.bordercolor.g, config.bordercolor.b)
 	end
-	f.border:SetHeight(config.height + 6)
-	f.border:SetWidth(config.width + 6)
+	f.border:SetHeight(config.height + (thin and 2 or 6))
+	f.border:SetWidth(config.width + (thin and 2 or 6))
 
 	if config.enablebackground then
 		f.background:Show()
