@@ -699,6 +699,19 @@ local L = {
 ["White: a plain bright white bar. EllesmereUI's color: the color EllesmereUI itself is themed in. Press Match EllesmereUI again after changing this."] = "Weiß: eine schlichte, helle weiße Leiste. Farbe von EllesmereUI: die Farbe, in der EllesmereUI selbst gehalten ist. Danach noch einmal EllesmereUI angleichen drücken.",
 ["White"] = "Weiß",
 ["EllesmereUI's color"] = "Farbe von EllesmereUI",
+["Bar look"] = "Aussehen der Leiste",
+["Pet out in a fight"] = "Begleiter draußen im Kampf",
+["PET OUT warning"] = "PET OUT-Warnung",
+["With the Lone Wolf talent, a pet out in a fight costs you its bonus, so YaHT says PET OUT. Words only: no sound, for when you bring a pet on purpose. The sound is your pet warning sound."] = "Mit dem Talent Einsamer Wolf kostet dich ein Begleiter im Kampf den Bonus, deshalb zeigt YaHT PET OUT. Nur Worte: kein Ton, wenn du absichtlich einen Begleiter dabei hast. Der Ton ist dein Begleiter-Warnton.",
+["Words only"] = "Nur Worte",
+["Words and sound"] = "Worte und Ton",
+["Cheetah or Pack in a fight"] = "Gepard oder Rudel im Kampf",
+["Turn the icon red"] = "Symbol rot färben",
+["Pack also shows"] = "Rudel zeigt zusätzlich",
+["Cheetah also shows"] = "Gepard zeigt zusätzlich",
+["Show them out of a fight too"] = "Auch außerhalb des Kampfes zeigen",
+["Bouncing and bigger"] = "Hüpfend und größer",
+["Other"] = "Sonstiges",
 }
 
 YaHT.L = L

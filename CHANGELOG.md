@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+- Lone Wolf: PET OUT can be shown without its sound. The bar > Lone Wolf has one choice for it:
+  Off, Words only, or Words and sound. Words only is for when you bring a pet out on purpose.
+- Fixed: that PET OUT setting was hidden while the Lone Wolf look was off, which is how it starts.
+- The Lone Wolf page is in two cards: the bar's look, and the pet-out warning.
+- The Aspect page's long list of warnings is in three short cards: Cheetah or Pack in a fight,
+  No aspect, and Other. Shorter names; nothing works differently.
+
 ## 1.5.9
 - Fixed: Lone Wolf was never recognised on Forever, so NO PET showed in fights for hunters who play
   without a pet on purpose. The talent is now found by its number, and NO PET stays away. PET OUT

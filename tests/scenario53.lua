@@ -245,7 +245,13 @@ assert(row("glowsize") and titles() == withGlow, "switching the glow on should b
 -- Lone Wolf set to Off: only the one setting that switches it on is left
 M.Show("bar/lonewolfpage")
 db.lonewolf = "OFF" YaHT:ApplySettings() M.Render()
-assert(row("lonewolf") and not row("lonewolfcolor") and not row("lonewolfpet") and row("reset"), "Lone Wolf off: its other settings should be gone, Reset stays")
+assert(row("lonewolf") and not row("lonewolfcolor") and row("lonewolfpetshow") and not row("lonewolfpet") and not row("lonewolfpetchime") and row("reset"), "Lone Wolf off: the look's settings should be gone; the one PET OUT choice and Reset stay")
+do -- PET OUT is one choice: off, words only, words and sound
+	local o = YaHT.optionsTable.args.bar.args.lonewolfpage.args.lonewolfpetshow
+	o.set(nil, "TEXT") assert(db.lonewolfpet == true and db.lonewolfpetchime == false and o.get() == "TEXT", "Words only")
+	o.set(nil, "OFF") assert(db.lonewolfpet == false and db.lonewolfpetchime == false and o.get() == "OFF", "Off keeps the sound choice")
+	o.set(nil, "SOUND") assert(db.lonewolfpet == true and db.lonewolfpetchime == true and o.get() == "SOUND", "Words and sound")
+end
 db.lonewolf = "AUTO" YaHT:ApplySettings() M.Render()
 assert(row("lonewolfcolor"), "Lone Wolf on again: its settings should be back")
 -- your list of changes still shows a setting that is switched off (so you can put it back)

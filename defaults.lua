@@ -258,6 +258,7 @@ function YaHT:LoadDefaults()
 			lonewolfstyle = "SCOPE",
 			lonewolfheight = 22,
 			lonewolfpet = true,
+			lonewolfpetchime = true,
 			lonewolfcolor = {
 				r = 0.78,
 				g = 0.86,

@@ -66,7 +66,7 @@ end
 
 local TAB_KEYS = {
 	general = {"lock", "width", "height", "scale", "alpha", "malpha", "minimap", "minimapangle"},
-	lonewolf = {"lonewolf", "lonewolfstyle", "lonewolfheight", "lonewolfpet", "lonewolfcolor", "lonewolfglowcolor"},
+	lonewolf = {"lonewolf", "lonewolfstyle", "lonewolfheight", "lonewolfpet", "lonewolfpetchime", "lonewolfcolor", "lonewolfglowcolor"},
 	bar = {"barstyle", "castbardir", "castbartext", "castbarreload", "castbarwind", "statusbar", "timercolor", "drawcolor", "fill", "enablebackground", "background",
 		"backgroundcolor", "enableborder", "border", "bordercolor"},
 	text = {"showtext", "textmode", "textpos", "textsize", "textx", "texty", "font", "textcolor"},
@@ -1106,7 +1106,14 @@ function YaHT:CreateConfig()
 						desc = L["You have the Lone Wolf talent and a pet is out in a fight: you lose its bonus. Shows PET OUT where your pet alerts are."],
 						type = "toggle",
 						order = 5.5,
-						disabled = function() return YaHT.db.profile.lonewolf == "OFF" end,
+						-- (the warning knows the talent by itself: it does not need the Lone Wolf look)
+					},
+					lonewolfpetchime = {
+						name = L["Sound with PET OUT"],
+						desc = L["Plays your pet warning sound when PET OUT comes up. Off: only the words, for when you have a pet out on purpose."],
+						type = "toggle",
+						order = 5.6,
+						disabled = function() return not YaHT.db.profile.lonewolfpet end,
 					},
 					backgroundheader = {
 						name = L["Background"],
@@ -1825,9 +1832,12 @@ function YaHT:CreateConfig()
 						isPercent = true,
 						disabled = aspectOff,
 					},
-					warnheader = {name = L["Warnings"], type = "header", order = 10},
+					-- three cards, one per thing it warns of, in place of one long list
+					warnheader = {name = L["Cheetah or Pack in a fight"], type = "header", order = 10},
+					noneheader = {name = L["No aspect"], type = "header", order = 11.9},
+					otherheader = {name = L["Other"], type = "header", order = 12.9},
 					aspectwarnspeed = {
-						name = L["Red: Cheetah or Pack in a fight"],
+						name = L["Turn the icon red"],
 						desc = L["Getting hit while in Aspect of the Cheetah or the Pack dazes you."],
 						type = "toggle",
 						width = "double",
@@ -1835,7 +1845,7 @@ function YaHT:CreateConfig()
 						disabled = aspectOff,
 					},
 					aspectpackalert = {
-						name = L["Pack in a fight"],
+						name = L["Pack also shows"],
 						desc = L["How this aspect gets your attention when a fight starts with it on, besides the red badge: its name in bouncing words (unlock the bar to drag them), its icon bouncing and glowing, or both."],
 						type = "select",
 						order = 11.1,
@@ -1844,7 +1854,7 @@ function YaHT:CreateConfig()
 						disabled = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnspeed end,
 					},
 					aspectcheetahalert = {
-						name = L["Cheetah in a fight"],
+						name = L["Cheetah also shows"],
 						desc = L["How this aspect gets your attention when a fight starts with it on, besides the red badge: its name in bouncing words (unlock the bar to drag them), its icon bouncing and glowing, or both."],
 						type = "select",
 						order = 11.15,
@@ -1875,7 +1885,7 @@ function YaHT:CreateConfig()
 						end,
 					},
 					aspectspeedalways = {
-						name = L["Always show Cheetah and Pack"],
+						name = L["Show them out of a fight too"],
 						desc = L["Shows the icon any time you're in Aspect of the Cheetah or the Pack, also out of combat, so you don't forget you're in them."],
 						type = "toggle",
 						width = "double",
@@ -1891,7 +1901,7 @@ function YaHT:CreateConfig()
 						disabled = aspectOff,
 					},
 					aspectnonebig = {
-						name = L["No aspect: bouncing and bigger"],
+						name = L["Bouncing and bigger"],
 						desc = L["With no aspect on, the badge bounces, half again as large, with No aspect in small letters above it. Off: the badge stays as it is and only turns red or yellow."],
 						type = "toggle",
 						width = "double",
@@ -1899,7 +1909,7 @@ function YaHT:CreateConfig()
 						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone end,
 					},
 					aspectnonesize = {
-						name = L["No aspect: size"],
+						name = L["Size"],
 						desc = L["How big the badge grows while it warns that you have no aspect, in percent of its usual size."],
 						type = "range",
 						order = 12.55,
@@ -1909,7 +1919,7 @@ function YaHT:CreateConfig()
 						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone or p.aspectnonebig == false end,
 					},
 					aspectnonetext = {
-						name = L["No aspect: words"],
+						name = L["Words"],
 						desc = L["The words above the badge while it warns. Write your own, or leave the box empty for no words."],
 						type = "input",
 						order = 12.6,
@@ -1918,7 +1928,7 @@ function YaHT:CreateConfig()
 						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone or p.aspectnonebig == false end,
 					},
 					aspectnonecity = {
-						name = L["No aspect: not in cities and inns"],
+						name = L["Not in cities and inns"],
 						desc = L["Out of a fight, the no-aspect warning stays away while you are resting: in a city or an inn. In a fight it still shows."],
 						type = "toggle",
 						width = "double",
@@ -1926,7 +1936,7 @@ function YaHT:CreateConfig()
 						hidden = function() local p = YaHT.db.profile return not p.aspect or not p.aspectwarnnone end,
 					},
 					aspectnoneflight = {
-						name = L["No aspect: not on a flight"],
+						name = L["Not on a flight"],
 						desc = L["The no-aspect warning stays away while you ride a flight path."],
 						type = "toggle",
 						width = "double",
@@ -2576,7 +2586,7 @@ function YaHT:CreateConfig()
 	A.bar.order, A.text.order, effects.order = 1, 2, 3
 	-- Lone Wolf has a page of its own under the bar
 	local wolf = {name = L["Lone Wolf"], type = "group", order = 4, args = {}}
-	for _, key in ipairs({"lonewolf", "lonewolfstyle", "lonewolfcolor", "lonewolfglowcolor", "lonewolfheight", "lonewolfpet"}) do
+	for _, key in ipairs({"lonewolf", "lonewolfstyle", "lonewolfcolor", "lonewolfglowcolor", "lonewolfheight", "lonewolfpet", "lonewolfpetchime"}) do
 		wolf.args[key], A.bar.args[key] = A.bar.args[key], nil
 	end
 	A.bar.args.lonewolfheader = nil
@@ -2586,6 +2596,29 @@ function YaHT:CreateConfig()
 		order = 0,
 	}
 	wolf.args.lonewolf.width = "double"
+	-- two cards: the look of the bar, and the one warning. The warning is ONE choice (off, words, words
+	-- and sound), not two switches that hang on each other.
+	wolf.args.cardtitle = {name = L["Bar look"], type = "header", order = 0.5}
+	wolf.args.petcard = {name = L["Pet out in a fight"], type = "header", order = 5.45}
+	wolf.args.lonewolfpet.hidden, wolf.args.lonewolfpetchime.hidden = true, true
+	wolf.args.lonewolfpetshow = {
+		name = L["PET OUT warning"],
+		desc = L["With the Lone Wolf talent, a pet out in a fight costs you its bonus, so YaHT says PET OUT. Words only: no sound, for when you bring a pet on purpose. The sound is your pet warning sound."],
+		type = "select",
+		order = 5.5,
+		values = {OFF = L["Off"], TEXT = L["Words only"], SOUND = L["Words and sound"]},
+		sorting = {"OFF", "TEXT", "SOUND"},
+		get = function()
+			local p = YaHT.db.profile
+			return (not p.lonewolfpet and "OFF") or (p.lonewolfpetchime and "SOUND") or "TEXT"
+		end,
+		set = function(_, v)
+			local p = YaHT.db.profile
+			p.lonewolfpet = v ~= "OFF"
+			if v ~= "OFF" then p.lonewolfpetchime = v == "SOUND" end
+			YaHT:ApplySettings()
+		end,
+	}
 	wolf.args.reset = resetButton("lonewolf")
 	bar.args.lonewolfpage = wolf
 

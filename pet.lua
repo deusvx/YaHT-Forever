@@ -259,7 +259,9 @@ local function Judge()
 					tostring(out), tostring(isDead), tostring(PetAttacking())))
 			end
 			local gone = state == "DEAD" or state == "NONE" or state == "OUT"
-			if gone and was ~= "DEAD" and was ~= "NONE" and was ~= "OUT" and p.petsound then
+			-- (PET OUT has a sound switch of its own: farming with a pet out, the words are enough)
+			if gone and was ~= "DEAD" and was ~= "NONE" and was ~= "OUT" and p.petsound
+				and (state ~= "OUT" or p.lonewolfpetchime) then
 				YaHT:PlayChoice(p.petsoundkit, "WARNING")
 			end
 		end

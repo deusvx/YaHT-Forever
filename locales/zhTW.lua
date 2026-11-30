@@ -696,6 +696,19 @@ local L = {
 ["White: a plain bright white bar. EllesmereUI's color: the color EllesmereUI itself is themed in. Press Match EllesmereUI again after changing this."] = "白色：純淨明亮的白色計時條。EllesmereUI 的顏色：EllesmereUI 自身主題所用的顏色。更改後請再按一次「匹配 EllesmereUI」。",
 ["White"] = "白色",
 ["EllesmereUI's color"] = "EllesmereUI 的顏色",
+["Bar look"] = "計時條外觀",
+["Pet out in a fight"] = "戰鬥中帶著寵物",
+["PET OUT warning"] = "PET OUT 警告",
+["With the Lone Wolf talent, a pet out in a fight costs you its bonus, so YaHT says PET OUT. Words only: no sound, for when you bring a pet on purpose. The sound is your pet warning sound."] = "有孤狼天賦時，戰鬥中帶著寵物會失去加成，所以 YaHT 會顯示 PET OUT。僅文字：沒有聲音，適合你故意帶寵物的時候。聲音就是你的寵物警告音。",
+["Words only"] = "僅文字",
+["Words and sound"] = "文字和聲音",
+["Cheetah or Pack in a fight"] = "戰鬥中的獵豹或豹群",
+["Turn the icon red"] = "圖示變紅",
+["Pack also shows"] = "豹群額外顯示",
+["Cheetah also shows"] = "獵豹額外顯示",
+["Show them out of a fight too"] = "脫戰時也顯示",
+["Bouncing and bigger"] = "彈跳並放大",
+["Other"] = "其他",
 }
 
 YaHT.L = L

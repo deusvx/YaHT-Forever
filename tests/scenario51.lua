@@ -94,6 +94,10 @@ assert(not c.shown and a.text.shown and a.text.txt == "PET OUT" and #sounds == 1
 db.lonewolfpet = false YaHT:ApplySettings() run(0.1) assert(not a.text.shown, "PET OUT ignores its switch")
 db.lonewolfpet = true YaHT:ApplySettings() run(0.1) assert(a.text.shown, "PET OUT didn't come back")
 fire("PLAYER_REGEN_ENABLED") run(0.1) assert(not a.text.shown, "PET OUT out of a fight")
+-- its sound has a switch of its own: off, the words still come, silently
+sounds = {} db.lonewolfpetchime = false YaHT:ApplySettings()
+fire("PLAYER_REGEN_DISABLED") run(0.1) assert(a.text.shown and a.text.txt == "PET OUT" and #sounds == 0, "PET OUT should be silent with its sound off")
+fire("PLAYER_REGEN_ENABLED") run(0.1) db.lonewolfpetchime = true YaHT:ApplySettings()
 exists = false fire("UNIT_PET", "player") run(0.1)
 assert(YaHT:LoneWolfMode() and c.shown, "setup: the look is back")
 C_Spell.GetSpellInfo, IsPlayerSpell = oldInfo, oldKnown
@@ -116,7 +120,7 @@ local M = YaHT.menu
 M.Show("bar/lonewolfpage")
 local function row(key) for _, r in ipairs(M.rows) do local pth = r.item and r.item.path if pth and pth[#pth].key == key then return r end end end
 assert(M.helpTitle == "Lone Wolf", "the Lone Wolf page didn't open: "..tostring(M.helpTitle))
-for _, key in ipairs({"lonewolf", "lonewolfstyle", "lonewolfcolor", "lonewolfglowcolor", "lonewolfheight", "lonewolfpet"}) do
+for _, key in ipairs({"lonewolf", "lonewolfstyle", "lonewolfcolor", "lonewolfglowcolor", "lonewolfheight", "lonewolfpetshow"}) do
   assert(row(key), "the Lone Wolf page is missing "..key)
 end
 -- the preview on that page shows the look you are setting (even with a pet out or without the talent):
