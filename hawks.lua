@@ -11,6 +11,7 @@
 -- timer from the cast. If the game also lists the hawks in its summon slots (the ones totems
 -- use), their real start and length are taken from there, and a hawk that dies early is noticed.
 -- Whether Forever does that in a fight is written to the record on the first casts.
+-- In a fight Forever hides the slots. Then the game is asked to hide a dead hawk's icon itself (Gate).
 if select(2,UnitClass("player")) ~= "HUNTER" then return end
 
 local YaHT = YaHT
@@ -27,6 +28,7 @@ local HAWK_TIME = 18     -- seconds a hawk stays
 local MAX_HAWKS = 2
 local POLL = 0.1         -- how often the numbers are redrawn while a hawk is out
 local SLOT_GRACE = 1     -- a new hawk may take this long to show in the game's summon slots
+local MAP_WINDOW = 0.6   -- the game names a new hawk's summon slot within this long of the cast
 local GAP = 4            -- between the circles, and between them and the bar
 local MEDIA = "Interface\\AddOns\\YaHT\\media\\"
 local FALLBACK_ICON = "Interface\\Icons\\Spell_Nature_RavenForm"
@@ -51,6 +53,8 @@ local slots = {}          -- [1], [2]: a hawk that is out ({start, dur}) or nil.
 local slotsWork = false   -- the game has listed a hawk in its summon slots this session
 local hawkName, hawkIcon
 local recorded = 0
+local noted = 0
+local lastCast            -- {at = circle, time = when}: the newest Summon Hawk cast
 
 ---------------------------------------------------------------------------
 -- What the game tells us
@@ -112,7 +116,7 @@ local function ReadSlots()
 			have, name, start, dur, icon = Plain(have), Plain(name), Plain(start), Plain(dur), Plain(icon)
 			if have ~= nil then readable = true end
 			if have and type(start) == "number" and type(dur) == "number" and start > 0 and dur > 0 and LooksLikeHawk(name, icon) then
-				found[#found + 1] = {start = start, dur = dur}
+				found[#found + 1] = {start = start, dur = dur, gslot = slot}
 			end
 		end
 	end
@@ -133,6 +137,69 @@ local function Count()
 	return (slots[1] and 1 or 0) + (slots[2] and 1 or 0)
 end
 
+local function Note(msg)
+	if noted >= 14 or not YaHT.Record then return end
+	noted = noted + 1
+	YaHT:Record("hawk", msg)
+end
+
+-- What the game says about one summon slot, for the record
+local function SlotForRecord(slot)
+	local parts = {}
+	local ok, have = pcall(GetTotemInfo, slot)
+	parts[1] = ok and ("there: " .. S(have)) or "refused"
+	if type(GetTotemDuration) == "function" then
+		local okD, obj = pcall(GetTotemDuration, slot)
+		parts[2] = (not okD and "timer refused") or (IsSecret(obj) and "timer hidden") or (obj == nil and "no timer") or "timer given"
+	else
+		parts[2] = "no timer function"
+	end
+	return table.concat(parts, ", ")
+end
+
+-- The game says one of its summon slots changed. Right after your cast that is the new hawk's slot:
+-- remembered, so the game itself can hide that hawk's icon when the hawk dies (see Gate).
+local function NoteSlot(slot, now)
+	local lc = lastCast
+	local mine = lc and slots[lc.at]
+	if mine and now - lc.time <= MAP_WINDOW and mine.start == lc.time then
+		local other = slots[3 - lc.at]
+		if other and other.gslot == slot then return end -- (the other hawk's slot, not the new one's)
+		if mine.gslot ~= slot then
+			mine.gslot = slot
+			Note(string.format("the game put hawk %d in summon slot %d (%s)", lc.at, slot, SlotForRecord(slot)))
+		end
+		return
+	end
+	for i = 1, MAX_HAWKS do
+		local h = slots[i]
+		if h and h.gslot == slot then
+			Note(string.format("summon slot %d changed %.1fs into hawk %d's %ds (%s)", slot, now - h.start, i, h.dur, SlotForRecord(slot)))
+		end
+	end
+end
+
+-- A hawk that dies early. In a fight the game keeps "is it still there" hidden from addons, but it
+-- will draw with the hidden answer: the icon's opacity is set by the game from it, so a dead hawk's
+-- icon goes although YaHT never learns the hawk died. h = nil: no hawk (a sample, a free spot).
+local function Gate(frame, h, alpha)
+	if h and h.gslot and YaHT.db.profile.hawkdeath and type(frame.SetAlphaFromBoolean) == "function" and type(GetTotemInfo) == "function" then
+		local ok, have = pcall(GetTotemInfo, h.gslot)
+		if ok and IsSecret(have) and Try(frame, "SetAlphaFromBoolean", have, alpha, 0) then
+			if not frame.gated then
+				frame.gated = true
+				Try(frame, "SetIgnoreParentAlpha", true) -- (a hidden opacity is not drawn under a parent that is not fully solid)
+			end
+			return
+		end
+	end
+	if frame.gated then
+		frame.gated = nil
+		Try(frame, "SetIgnoreParentAlpha", false)
+		frame:SetAlpha(1)
+	end
+end
+
 local function IsSquare(p)
 	return p.hawkshape == "SQUARE" and icons[1] ~= nil
 end
@@ -150,6 +217,7 @@ local function Cast(spellID)
 	local now = GetTime()
 	local at = (not slots[1] and 1) or (not slots[2] and 2) or ((slots[1].start <= slots[2].start) and 1 or 2)
 	slots[at] = {start = now, dur = HAWK_TIME}
+	lastCast = {at = at, time = now}
 	local icon = SpellIcon(Plain(spellID))
 	if icon then hawkIcon = icon end
 	watch.lookAt = now + 0.5 -- what the game's summon slots say about it
@@ -194,7 +262,7 @@ local function Paint(c, warn, polished)
 end
 
 -- A hawk in this circle. start = nil: a sample that stands still.
-local function Fill(c, left, start, dur, p)
+local function Fill(c, left, start, dur, p, hawk)
 	c:Show()
 	c.icon:SetAlpha(1)
 	Try(c.icon, "SetDesaturated", false)
@@ -216,10 +284,12 @@ local function Fill(c, left, start, dur, p)
 	Paint(c, p.hawkwarn > 0 and left < p.hawkwarn, p.hawkpolish)
 	local text = p.hawknumbers and tostring(math.max(0, math.ceil(left))) or ""
 	if c.shownText ~= text then c.shownText = text c.num:SetText(text) end
+	Gate(c, hawk, p.hawkalpha)
 end
 
 -- An empty circle next to a hawk: there is room for another
 local function Dim(c)
+	Gate(c, nil, 1)
 	c:Show()
 	c.icon:SetAlpha(0.3)
 	Try(c.icon, "SetDesaturated", true)
@@ -265,6 +335,7 @@ local function DrawSquares(p, show, sample, out, visible, Left)
 			f.hawkStart, f.hawkDur = nil, nil
 			icon:End()
 		end
+		Gate(f.holder, (not sample) and h or nil, icon:Setting(p, "alpha") or 1)
 		holder.ghosts[i]:SetShown(visible and not sample and not h and p.hawkmode ~= "COUNT" and p.hawkempty and true or false)
 		local text, warn = "", false
 		if h and p.hawknumbers then
@@ -329,14 +400,14 @@ local function Draw()
 		-- one circle: the hawk that ends first, and how many are out
 		local first = show[1]
 		if show[2] and (not first or Left(show[2]) < Left(first)) then first = show[2] end
-		Fill(c1, Left(first), first.start, first.dur, p)
+		Fill(c1, Left(first), first.start, first.dur, p, (not sample) and first or nil)
 		c2:Hide()
 		local n = tostring(out)
 		if holder.countShown ~= n then holder.countShown = n holder.count:SetText(n) end
 	elseif p.hawkempty then
 		-- a hawk keeps its circle; a free one shows greyed out
 		for i, c in ipairs({c1, c2}) do
-			if show[i] then Fill(c, Left(show[i]), show[i].start, show[i].dur, p) else Dim(c) end
+			if show[i] then Fill(c, Left(show[i]), show[i].start, show[i].dur, p, (not sample) and show[i] or nil) else Dim(c) end
 		end
 	else
 		-- only the hawks that are out, from the left
@@ -344,7 +415,7 @@ local function Draw()
 		for i = 1, MAX_HAWKS do
 			if show[i] then
 				n = n + 1
-				Fill(holder.circles[n], Left(show[i]), show[i].start, show[i].dur, p)
+				Fill(holder.circles[n], Left(show[i]), show[i].start, show[i].dur, p, (not sample) and show[i] or nil)
 			end
 		end
 		for i = n + 1, MAX_HAWKS do holder.circles[i]:Hide() end
@@ -380,6 +451,8 @@ local function OnEvent(self, event, unit, _, spellID)
 		if Plain(unit) ~= "player" or not IsHawkSpell(spellID) then return end
 		Cast(spellID)
 	elseif event == "PLAYER_TOTEM_UPDATE" then
+		local slot = Plain(unit)
+		if type(slot) == "number" and Count() > 0 then NoteSlot(slot, GetTime()) end
 		if Count() == 0 and not slotsWork then return end
 		Sync(GetTime())
 		Wake()
@@ -403,6 +476,9 @@ function YaHT:ApplyHawkSettings()
 	if not holder then return end
 	local p = self.db.profile
 	LearnSpell()
+	-- (whatever was handed to the game for a hawk that may die is ours again; the next redraw hands over what applies)
+	for _, c in ipairs(holder.circles) do Gate(c, nil, 1) end
+	for _, icon in ipairs(icons) do Gate(icon.frame.holder, nil, 1) end
 	-- a circle is as wide and high as its size; a square is built like every proc icon: the icon,
 	-- a rim around it and the timer line under it
 	local square = IsSquare(p)

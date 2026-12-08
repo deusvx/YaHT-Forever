@@ -44,6 +44,68 @@ DEFAULT_CHAT_FRAME.AddMessage = function(self, msg) chat[#chat + 1] = msg end
 assert(hub.layer == "LOW", "the closed button should sit behind windows, is "..tostring(hub.layer))
 assert(hub.shown and not wheel.open and hub.current == nil and hub.icon.desat == true, "the button should show 'nothing' to start with")
 
+-- IMPROVED TRACKING: with points in the talent, the button shines on a boss whose kind you do not
+-- track; set to "always", also whenever you track nothing
+assert(db.trackershine == "BOSS" and not hub.shining and not hub.shine.shown, "no talent: no shine")
+local points = 0
+GetNumTalentTabs = function() return 3 end
+GetNumTalents = function(tab) return 2 end
+GetTalentInfo = function(tab, i) if tab == 3 and i == 2 then return "Improved Tracking", "icon", 1, 2, points, 5 end return "Other", "icon", 1, 1, 5, 5 end
+local target, kind = nil, "Humanoid"
+local oE, oD, oA, oC, oL, oK = UnitExists, UnitIsDead, UnitCanAttack, UnitClassification, UnitLevel, UnitCreatureType
+UnitExists = function(u) if u == "target" then return target ~= nil end return oE and oE(u) end
+UnitIsDead = function(u) if u == "target" then return false end return oD and oD(u) end
+UnitCanAttack = function() return true end
+UnitClassification = function() return target == "boss" and "worldboss" or "elite" end
+UnitLevel = function(u) if u == "target" then return target == "skull" and -1 or 60 end return oL and oL(u) or 60 end
+UnitCreatureType = function() return kind end
+local function fire(e) watch.scripts.OnEvent(watch, e) end
+points = 3 fire("PLAYER_TALENT_UPDATE")
+assert(hub.shining, "talented and tracking nothing: it shines, boss or not")
+target = "mob" fire("PLAYER_TARGET_CHANGED") assert(hub.shining and hub.want == nil, "an ordinary mob, tracking nothing: it shines")
+target = "boss" fire("PLAYER_TARGET_CHANGED") assert(hub.shining and hub.shine.shown and hub.want == "Track Humanoids", "a boss and tracking nothing: it shines")
+hub.scripts.OnUpdate(hub, 0.1)
+C_Minimap.SetTracking(1, true) assert(hub.shining and hub.want == "Track Humanoids", "tracking beasts on a humanoid boss: wasted, it shines")
+C_Minimap.SetTracking(2, true) assert(not hub.shining and not hub.shine.shown and hub.want == nil, "tracking its kind: the shine goes")
+kind = nil fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "kind not told, tracking something: no shine")
+C_Minimap.SetTracking(2, false) assert(hub.shining and hub.want == nil, "kind not told, tracking nothing: it shines")
+C_Minimap.SetTracking(1, true) kind = "Humanoid" target = "mob" fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "an ordinary mob, tracking another kind: no shine on bosses only")
+fire("ENCOUNTER_START") assert(hub.shining, "a boss fight is on: what you fight counts as the boss")
+fire("ENCOUNTER_END") assert(not hub.shining, "the fight is over")
+target = "skull" fire("PLAYER_TARGET_CHANGED") assert(hub.shining, "skull level: a boss")
+target = nil fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "no target: no shine")
+do -- a dungeon boss: only an elite a level above you, inside a dungeon
+	local oI, oUL = IsInInstance, UnitLevel
+	UnitLevel = function(u) if u == "target" then return 61 end return 60 end
+	target = "mob" fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "an elite above you out in the world: not a boss")
+	IsInInstance = function() return true, "party" end
+	fire("PLAYER_TARGET_CHANGED") assert(hub.shining and hub.want == "Track Humanoids", "an elite above you in a dungeon: a boss")
+	UnitLevel = function(u) return 60 end fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "an elite of your level in a dungeon: trash")
+	UnitIsBossMob = function() return true end fire("PLAYER_TARGET_CHANGED") assert(hub.shining, "the game calls it a boss") UnitIsBossMob = nil
+	-- the Dungeon Journal addon's list: a boss of your own level counts by its name
+	local oN = UnitName
+	UnitLevel = function(u) return 60 end
+	UnitName = function(u) if u == "target" then return "Lord Alexei Barov" end return oN and oN(u) or "You" end
+	target = "mob" fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "without the journal addon: an elite of your level is trash")
+	ForeverDungeonJournal_NS = {BOSS_LEVELS = {Scholomance = {["Lord Alexei Barov"] = "60"}}}
+	fire("PLAYER_TARGET_CHANGED") assert(hub.shining and hub.want == "Track Humanoids", "in the journal's list: a boss")
+	UnitName = function(u) if u == "target" then return "Scholomance Adept" end return "You" end
+	fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "not in the journal's list: trash")
+	UnitName, ForeverDungeonJournal_NS = oN, nil
+	IsInInstance, UnitLevel = oI, oUL target = nil fire("PLAYER_TARGET_CHANGED")
+end
+db.trackershine = "ALWAYS" C_Minimap.SetTracking(1, false) YaHT:ApplySettings() assert(hub.shining, "always: it shines while you track nothing")
+C_Minimap.SetTracking(1, true) assert(not hub.shining, "no target and tracking something: no shine")
+target, kind = "mob", "Humanoid" fire("PLAYER_TARGET_CHANGED") assert(hub.shining and hub.want == "Track Humanoids", "any target: an ordinary mob of another kind counts")
+kind = "Beast" fire("PLAYER_TARGET_CHANGED") assert(not hub.shining, "any target: tracking its kind, no shine")
+target, kind = nil, nil C_Minimap.SetTracking(1, false)
+db.trackershine = "OFF" YaHT:ApplySettings() assert(not hub.shining and not hub.shine.shown, "off: no shine")
+db.trackershine = true target = "boss" YaHT:ApplySettings() assert(hub.shining, "the earlier on/off switch, on: reads as on bosses")
+db.trackershine = "BOSS" points = 0 fire("PLAYER_TALENT_UPDATE") assert(not hub.shining, "talent gone: no shine")
+target = nil fire("PLAYER_TARGET_CHANGED")
+UnitExists, UnitIsDead, UnitCanAttack, UnitClassification, UnitLevel, UnitCreatureType = oE, oD, oA, oC, oL, oK
+GetNumTalentTabs, GetNumTalents, GetTalentInfo = nil, nil, nil calls = 0
+
 -- a click opens the wheel: a circle, with one track for each spell (not the minimap's other filters)
 mouse(0, 0)
 hub.scripts.OnClick(hub)

@@ -63,7 +63,7 @@ local function Types()
 			local name, kind = Plain(info.name), Plain(info.type)
 			if type(name) == "string" and (all or kind == "spell") then
 				list[#list + 1] = {index = i, name = name, texture = Plain(info.texture),
-					active = Plain(info.active) and true or false, spell = kind == "spell"}
+					active = Plain(info.active) and true or false, spell = kind == "spell", id = Plain(info.spellID)}
 			end
 		end
 	end
@@ -80,6 +80,207 @@ local function Current(list)
 		end
 	end
 	return other
+end
+
+-- Improved Tracking (Survival, new in Forever): more damage to the kind of creature you track, so
+-- tracking nothing wastes it. Have you put points in it? Asked from the talent trees by its name
+-- (in another language: by its place, Survival's first row, second talent), or from your spells.
+-- In a fight the game answers addons little: a "no" there does not count, what was known stands.
+local IMPROVED = "Improved Tracking"
+local IMPROVED_IDS = {24293, 24294, 24295} -- its number on Forever (the first is certain; the next two were its ranks in Classic)
+local improved, improvedHow
+local function Known(id)
+	for _, fn in ipairs({IsPlayerSpell, IsSpellKnown}) do
+		if type(fn) == "function" then
+			local ok, known = pcall(fn, id)
+			if ok and Plain(known) then return true end
+		end
+	end
+	return false
+end
+local function SpellName(id)
+	local get = C_Spell and C_Spell.GetSpellName
+	if type(get) == "function" then local ok, n = pcall(get, id) if ok and type(Plain(n)) == "string" then return n end end
+	if type(GetSpellInfo) == "function" then local ok, n = pcall(GetSpellInfo, id) if ok and type(Plain(n)) == "string" then return n end end
+	return nil
+end
+-- Every way the game may tell it; each way's answer is kept in "seen" (shown by /yaht track)
+local function AskImproved()
+	local has, seen = false, {}
+	local english = type(GetLocale) ~= "function" or GetLocale() == "enUS" or GetLocale() == "enGB"
+	-- 1. the talent trees, the Classic way
+	if type(GetNumTalentTabs) == "function" and type(GetNumTalents) == "function" and type(GetTalentInfo) == "function" then
+		local okT, tabs = pcall(GetNumTalentTabs)
+		tabs = okT and Plain(tabs)
+		local found
+		for tab = 1, type(tabs) == "number" and tabs or 0 do
+			local okN, n = pcall(GetNumTalents, tab)
+			n = okN and Plain(n)
+			for i = 1, type(n) == "number" and n or 0 do
+				local ok, name, _, tier, column, rank = pcall(GetTalentInfo, tab, i)
+				if ok and type(name) == "table" then -- (a newer game hands back one table)
+					local t = name
+					name, tier, column, rank = t.name, t.tier or t.row, t.column, t.rank or t.currentRank
+				end
+				name, tier, column, rank = ok and Plain(name), Plain(tier), Plain(column), Plain(rank)
+				if name == IMPROVED or (not english and tab == 3 and tier == 1 and column == 2) then
+					found = tostring(rank) .. " points"
+					if type(rank) == "number" and rank > 0 then has = true end
+				end
+			end
+		end
+		seen[#seen + 1] = "trees " .. tostring(tabs) .. ": " .. (found or "not in them")
+	else
+		seen[#seen + 1] = "trees: none"
+	end
+	-- 2. by its number, and by the number the game gives its name
+	local ids = {}
+	for _, id in ipairs(IMPROVED_IDS) do ids[#ids + 1] = id end
+	local get = C_Spell and C_Spell.GetSpellInfo
+	if type(get) == "function" then
+		local ok, info = pcall(get, IMPROVED)
+		local id = ok and type(info) == "table" and not IsSecret(info) and Plain(info.spellID)
+		if type(id) == "number" then ids[#ids + 1] = id seen[#seen + 1] = "by name: spell " .. id .. " (mine)" has = true end
+	end
+	for _, id in ipairs(ids) do
+		if Known(id) then has = true seen[#seen + 1] = "spell " .. id .. ": known" end
+	end
+	-- 3. the newer game's talent trees
+	local CT, TR = C_ClassTalents, C_Traits
+	if not has and CT and TR and type(CT.GetActiveConfigID) == "function" and type(TR.GetConfigInfo) == "function" then
+		local okC, config = pcall(CT.GetActiveConfigID)
+		config = okC and Plain(config)
+		local nodesSeen, found = 0, nil
+		if config then
+			local okI, info = pcall(TR.GetConfigInfo, config)
+			for _, tree in ipairs(okI and type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs or {}) do
+				local okN, nodes = pcall(TR.GetTreeNodes, tree)
+				for _, node in ipairs(okN and type(nodes) == "table" and nodes or {}) do
+					nodesSeen = nodesSeen + 1
+					local okD, ni = pcall(TR.GetNodeInfo, config, node)
+					if okD and type(ni) == "table" then
+						for _, entry in ipairs(type(ni.entryIDs) == "table" and ni.entryIDs or {}) do
+							local okE, ei = pcall(TR.GetEntryInfo, config, entry)
+							local def = okE and type(ei) == "table" and ei.definitionID
+							local okF, di = false, nil
+							if def then okF, di = pcall(TR.GetDefinitionInfo, def) end
+							local spell = okF and type(di) == "table" and Plain(di.spellID)
+							if type(spell) == "number" and (spell == IMPROVED_IDS[1] or SpellName(spell) == IMPROVED) then
+								local rank = Plain(ni.activeRank) or Plain(ni.currentRank) or Plain(ni.ranksPurchased)
+								found = "spell " .. spell .. ", " .. tostring(rank) .. " points"
+								if type(rank) == "number" and rank > 0 then has = true end
+							end
+						end
+					end
+				end
+			end
+		end
+		seen[#seen + 1] = "new trees (" .. tostring(config) .. ", " .. nodesSeen .. " talents): " .. (found or "not in them")
+	end
+	return has, table.concat(seen, "; ")
+end
+local function HasImproved()
+	local ok, has, how = pcall(AskImproved)
+	if not ok then has, how = false, "error: " .. tostring(has) end
+	local fighting = (InCombatLockdown and InCombatLockdown()) and true or false
+	if has or not fighting or improved == nil then
+		improved, improvedHow = has, how
+		local char = YaHT.db and YaHT.db.char
+		if char then char.improvedTracking = (has and "yes: " or "no: ") .. how end -- (kept, to see why when it is wrong)
+	end
+	return improved
+end
+
+-- Is your target a boss? A skull-level or world boss, or anything you fight while the game says a
+-- boss fight is on (a dungeon boss is not skull-level: it counts from the pull).
+local encounter = false
+-- The Dungeon Journal addon, when you have it, knows every dungeon boss by name (also the ones
+-- that are only an elite of your own level): its list is read, never copied.
+local journalNames
+local function JournalBoss(name)
+	if type(name) ~= "string" then return false end
+	if not journalNames then
+		local ns = _G.ForeverDungeonJournal_NS
+		local levels = type(ns) == "table" and ns.BOSS_LEVELS
+		if type(levels) ~= "table" then return false end -- (not installed, or not loaded yet: asked again next time)
+		journalNames = {}
+		for _, bosses in pairs(levels) do
+			if type(bosses) == "table" then
+				for boss in pairs(bosses) do if type(boss) == "string" then journalNames[boss] = true end end
+			end
+		end
+	end
+	return journalNames[name] and true or false
+end
+local function OnBoss(any) -- (any: every enemy you can attack counts)
+	if type(UnitExists) ~= "function" then return false end
+	local ok, there = pcall(UnitExists, "target")
+	if not ok or not Plain(there) then return false end
+	local okD, dead = pcall(UnitIsDead, "target")
+	if okD and Plain(dead) then return false end
+	if type(UnitCanAttack) == "function" then
+		local okA, can = pcall(UnitCanAttack, "player", "target")
+		if okA and not IsSecret(can) and not can then return false end
+	end
+	if any or encounter then return true end
+	local okC, class = pcall(UnitClassification, "target")
+	class = okC and Plain(class) or nil
+	local okL, level = pcall(UnitLevel, "target")
+	level = okL and Plain(level) or nil
+	local how
+	if class == "worldboss" then how = "world boss"
+	elseif level == -1 then how = "skull level"
+	end
+	if not how and type(UnitIsBossMob) == "function" then
+		local okB, boss = pcall(UnitIsBossMob, "target")
+		if okB and Plain(boss) then how = "the game calls it a boss" end
+	end
+	if not how and type(UnitIsUnit) == "function" then -- (the game's own boss frames)
+		for i = 1, 5 do
+			local okU, same = pcall(UnitIsUnit, "target", "boss" .. i)
+			if okU and Plain(same) then how = "boss frame " .. i break end
+		end
+	end
+	if not how and type(UnitName) == "function" then
+		local okN, name = pcall(UnitName, "target")
+		if okN and JournalBoss(Plain(name)) then how = "in the Dungeon Journal's list" end
+	end
+	-- a dungeon boss is often only an elite a level or more above you (no skull, no boss fight told)
+	if not how and (class == "elite" or class == "rareelite") and type(level) == "number" and type(IsInInstance) == "function" then
+		local okI, inside, kind = pcall(IsInInstance)
+		local okP, mine = pcall(UnitLevel, "player")
+		mine = okP and Plain(mine) or nil
+		if okI and Plain(inside) and (kind == "party" or kind == "raid") and type(mine) == "number" and level > mine then how = "elite above your level in a dungeon" end
+	end
+	-- (kept, to see why when it is wrong)
+	local char = YaHT.db and YaHT.db.char
+	if char then char.trackerTarget = (how and ("boss: " .. how) or "not a boss") .. "; class " .. tostring(class) .. ", level " .. tostring(level) end
+	return how and true or false
+end
+-- The tracking that pays on each kind of creature (the game's English names for the kinds)
+local KIND_TRACK = {
+	Beast = {1494, "Track Beasts"}, Humanoid = {19883, "Track Humanoids"}, Undead = {19884, "Track Undead"},
+	Elemental = {19880, "Track Elementals"}, Demon = {19878, "Track Demons"}, Giant = {19882, "Track Giants"},
+	Dragonkin = {19879, "Track Dragonkin"},
+}
+-- Is Improved Tracking wasted on your target? Its kind is known: yes unless you track that kind.
+-- Not known (the game hides it, or names it in another language): yes while you track nothing.
+local function Wasted(list)
+	local kind
+	if type(UnitCreatureType) == "function" then
+		local ok, k = pcall(UnitCreatureType, "target")
+		if ok then kind = Plain(k) end
+	end
+	local want = type(kind) == "string" and KIND_TRACK[kind] or nil
+	local any = false
+	for _, t in ipairs(list) do
+		if t.active and t.spell then
+			any = true
+			if want and (t.id == want[1] or t.name == want[2]) then return false end
+		end
+	end
+	if want then return true, want[2] end
+	return not any
 end
 
 local function Set(index, on)
@@ -148,6 +349,7 @@ local function Dress(b, size)
 	else
 		b.icon:SetAllPoints(b)
 	end
+	if b.shine then b.shine:SetSize(size * 2.3, size * 2.3) end
 	b.shadow:SetShown(polished)
 	b.ring:SetShown(polished)
 	b.line:SetShown(polished)
@@ -192,6 +394,24 @@ local function Refresh()
 		hub.rim:SetVertexColor(c[1], c[2], c[3])
 	end
 	hub.current = now and now.name or nil
+	-- Improved Tracking and no tracking spell on: the button shines until you pick one
+	-- (on a boss: while you do not track its kind. Set to "any target": the same on every enemy, and with no target whenever you track nothing)
+	local mode = YaHT.db.profile.trackershine
+	if mode == true then mode = "BOSS" end
+	local shine, want = false, nil
+	if (mode == "BOSS" or mode == "ALWAYS") and #list > 0 and HasImproved() then
+		if OnBoss(mode == "ALWAYS") then shine, want = Wasted(list) end
+		if not shine then -- tracking nothing at all wastes it anywhere, boss or not
+			shine = true
+			for _, t in ipairs(list) do if t.active and t.spell then shine = false end end
+		end
+	end
+	hub.want = shine and want or nil -- (the tracking that would pay on this boss, where known)
+	if shine ~= hub.shining then
+		hub.shining = shine
+		hub.shine:SetShown(shine)
+		hub.shineAt = 0
+	end
 	for _, s in ipairs(slices) do
 		s.active = false
 		for _, t in ipairs(list) do
@@ -266,7 +486,7 @@ local function Open()
 	wheel.aimed = nil
 	wheel.label:ClearAllPoints() -- the name sits under the pie, clear of the tracks
 	wheel.label:SetPoint("TOP", hub, "CENTER", 0, -wheel.edge - 8)
-	wheel.label:SetText(hub.current or L["No tracking"])
+	wheel.label:SetText(hub.want or hub.current or L["No tracking"]) -- (shining on a boss: the one to pick)
 	wheel.label:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
 	hub.layer = "DIALOG" hub:SetFrameStrata("DIALOG") -- in front while its pie is open, so a click in the middle closes it
 	wheel:SetAlpha(1)
@@ -384,11 +604,19 @@ function YaHT:ReportTracker()
 	self.db.profile.trackerall = all
 	if #list == 0 then
 		self:Print("Tracking: the game lists nothing (no tracking list on this client, or nothing learned).")
-		return
 	end
 	for _, t in ipairs(list) do
 		self:Print(string.format("Tracking %d: %s%s%s", t.index, t.name, t.spell and " (spell)" or "", t.active and " - ON" or ""))
 	end
+	-- (last, so a long list does not push these two lines out of the chat window)
+	HasImproved()
+	self:Print("Improved Tracking: " .. (improved and "yes" or "no") .. " (" .. tostring(improvedHow) .. ")" .. (hub and hub.shining and " - the button shines" or ""))
+	local kind = "?"
+	if type(UnitCreatureType) == "function" then
+		local ok, k = pcall(UnitCreatureType, "target")
+		kind = not ok and "error" or IsSecret(k) and "hidden" or tostring(k)
+	end
+	self:Print("Target: " .. (OnBoss() and "a boss" or "not a boss") .. ", kind " .. kind .. (encounter and ", boss fight on" or ""))
 end
 
 function YaHT:InitTracker()
@@ -417,6 +645,19 @@ function YaHT:InitTracker()
 	hub.dragHint:SetTextColor(0.8, 0.8, 0.8)
 	hub.dragHint:SetText(L["Tracking wheel (drag me)"])
 	hub.dragHint:Hide()
+	-- the shine: a gold light behind the button that breathes (see Refresh for when)
+	hub.shine = hub:CreateTexture(nil, "BACKGROUND", nil, -2)
+	hub.shine:SetTexture(MEDIA .. "Halo")
+	Try(hub.shine, "SetBlendMode", "ADD")
+	hub.shine:SetVertexColor(1, 0.80, 0.30)
+	hub.shine:SetPoint("CENTER", hub, "CENTER", 0, 0)
+	hub.shine:Hide()
+	hub.shining, hub.shineAt = false, 0
+	hub:SetScript("OnUpdate", function(self, elapsed)
+		if not self.shining then return end
+		self.shineAt = self.shineAt + (elapsed or 0)
+		self.shine:SetAlpha(0.45 + 0.55 * (0.5 + 0.5 * math.sin(self.shineAt * 4.5)))
+	end)
 	self.trackerFrame = hub
 
 	wheel = CreateFrame("Frame", "YaHTTrackerWheel", UIParent)
@@ -435,10 +676,12 @@ function YaHT:InitTracker()
 	self.trackerSlices = slices
 
 	local watch = CreateFrame("Frame")
-	for _, e in ipairs({"MINIMAP_UPDATE_TRACKING", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED"}) do
+	for _, e in ipairs({"MINIMAP_UPDATE_TRACKING", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_TARGET_CHANGED", "ENCOUNTER_START", "ENCOUNTER_END"}) do
 		pcall(watch.RegisterEvent, watch, e)
 	end
-	watch:SetScript("OnEvent", function()
+	watch:SetScript("OnEvent", function(_, event)
+		if event == "ENCOUNTER_START" then encounter = true
+		elseif event == "ENCOUNTER_END" or event == "PLAYER_ENTERING_WORLD" then encounter = false end
 		if not YaHT.db then return end
 		local ok, err = pcall(Refresh)
 		if not ok and YaHT.ReportError then YaHT.ReportError("TrackerEvent", err) end

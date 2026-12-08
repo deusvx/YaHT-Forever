@@ -58,7 +58,6 @@ db.trueshottext = "No Trueshot Aura" run(1) assert(t.words.shown and t.words.txt
 do
   local a = YaHT.optionsTable.args.alerts.args.procspage.args.trueshotpage.args
   assert(a.trueshottext and a.trueshottext.type == "input" and a.trueshotsize and a.trueshotsize.type == "range", "a text box and a size slider on its page")
-  assert(YaHT:IsNew("key", "trueshottext"))
   -- typing words shows the reminder for a few seconds, also where it is quiet (a city)
   local oldR = IsResting
   IsResting = function() return true end
@@ -155,7 +154,6 @@ db.trueshotflight = true taxi = false run(2.5) assert(t.proc)
 do
   local a = YaHT.optionsTable.args.alerts.args.procspage.args.trueshotpage.args
   assert(a.trueshotcity and a.trueshotflight and a.trueshotcity.hidden() == false, "both switches should be on the Trueshot Aura page")
-  assert(YaHT:IsNew("key", "trueshotcity") and YaHT:IsNew("key", "trueshotflight"), "made new, so marked New")
 end
 buffs = {{name = "Trueshot Aura", spellId = 19506}} tell("UNIT_AURA", "player") run(1)
 

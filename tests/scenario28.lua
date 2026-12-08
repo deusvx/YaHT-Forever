@@ -88,7 +88,6 @@ assert(b.noneText.shown and b.noneText.txt == "No aspect")
 do
   local aa = YaHT.optionsTable.args.alerts.args.aspectpage.args
   assert(aa.aspectnonesize.type == "range" and aa.aspectnonetext.type == "input" and aa.aspectnonesize.hidden() == false, "a size slider and a text box on the Aspect page")
-  assert(YaHT:IsNew("key", "aspectnonesize") and YaHT:IsNew("key", "aspectnonetext"))
 end
 -- changing its size or words in the options shows it for a few seconds wherever you are, a city too
 do
@@ -220,14 +219,14 @@ db.aspectnoneflight = true db.aspectnonecity = false fire("UNIT_AURA") run(1.5)
 assert(not b.shown or b.alpha < 0.05, "the flight switch works without the city one")
 db.aspectnonecity = true
 local af = YaHT.optionsTable.args.alerts.args.aspectpage.args.aspectnoneflight
-assert(af and af.hidden() == false and YaHT:IsNew("key", "aspectnoneflight"), "the flight switch should be on the Aspect page, marked New")
+assert(af and af.hidden() == false, "the flight switch should be on the Aspect page")
 UnitOnTaxi = function() return false end
 fire("UNIT_AURA") run(1.5)
 assert(b.shown and b.level == "HINT" and b.bouncing, "landed: the warning is back")
 UnitOnTaxi = oldTaxi
 INST = wasINST
 local aa = YaHT.optionsTable.args.alerts.args.aspectpage.args
-assert(aa.aspectnonecity and aa.aspectnonecity.hidden() == false and YaHT:IsNew("key", "aspectnonecity"), "the switch should be on the Aspect page, marked New")
+assert(aa.aspectnonecity and aa.aspectnonecity.hidden() == false, "the switch should be on the Aspect page")
 db.aspectwarnnone = false fire("UNIT_AURA") run(1.2)
 assert(not b.shown or b.alpha < 0.05, "the no-aspect reminder ignores its switch")
 -- ... and while shooting without one, even when the badge is for fights only

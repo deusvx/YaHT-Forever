@@ -57,6 +57,7 @@ function YaHT:LoadDefaults()
 			hawknumbers = true,
 			hawknumpos = "BOTTOM",
 			hawkempty = false,
+			hawkdeath = true,
 			hawkpolish = false,
 			hawkwarn = 6,
 			hawksoundat = 0,
@@ -237,6 +238,7 @@ function YaHT:LoadDefaults()
 			trackerall = false,
 			trackerlayer = "BACK",
 			trackerpolish = false,
+			trackershine = "BOSS",
 			lonewolf = "OFF", -- (was AUTO; but on Forever the talent was never recognised, so nobody had the look by itself: it stays a choice)
 			meleeresets = true,   -- a melee swing restarts the shot's reload (Forever)
 			feignresets = true,   -- Feign Death restarts it too, from the moment the feign ends

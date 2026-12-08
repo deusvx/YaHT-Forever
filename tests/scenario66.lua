@@ -52,6 +52,5 @@ YaHT.SniperKnown = YaHT.SniperKnown
 assert(YaHT.ProcSlotShift(db, "hawk") > 0, "the hawks should move over for an icon in their corner")
 db.recuppos = "ABOVE" assert(YaHT.ProcSlotShift(db, "hawk") == 0 or YaHT.SniperKnown(), "and stay put when the corner is empty")
 db.recuppos = "TOPLEFT" db.sniperpos = "ABOVE"
-assert(YaHT:IsNew("key", "recup") and YaHT:IsNew("page", "alerts/procspage/recuppage"), "made new, so marked New")
 assert((YaHT.errorCount or 0) == 0, tostring(YaHT.lastError))
 print("OK66")

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.1
+- Quick Shots: the icon can come the moment your attack speed changes, instead of one shot late.
+  Forever hides your buffs in a fight, so until now YaHT only knew from the next, faster shot. Where
+  the game hides the new speed too, it shows as before.
+- Hawks: a hawk that is killed before its time is up loses its icon at once. In a fight the game
+  does the hiding, so the count and the sound at seconds left cannot follow. The switch is "Hide a
+  hawk that died" on the Hawks page, under More options.
+- Tracking wheel: for a hunter with Improved Tracking the button shines gold when the talent is
+  wasted. On bosses (the start), on any target, or never. It also shines when you track nothing at
+  all. Dungeon bosses are recognised by several signs, and by the Dungeon Journal addon's list when
+  that addon is running.
+- Fixed: Plainsrunning's icon showed a huge number with "Show seconds left" on. It has no time of
+  its own, so it shows its stacks only.
+- Fixed: with a dead target still targeted after a fight, the bar came back every time you stopped
+  moving.
+
 ## 1.6.0
 - Lone Wolf: PET OUT can be shown without its sound. The bar > Lone Wolf has one choice for it:
   Off, Words only, or Words and sound. Words only is for when you bring a pet out on purpose.

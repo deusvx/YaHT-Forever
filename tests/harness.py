@@ -99,6 +99,7 @@ local function newobj(kind)
   o.SetSize=function(s,w,h) s.w=w s.h=h s.width=w end
   o.SetShown=function(s,v) s.shown=v and true or false end
   o.SetIgnoreParentAlpha=function(s,v) s.ignore=v end
+  o.SetAlphaFromBoolean=function(s,v,a,b) s.boolAlpha={v,a,b} end
   o.SetCooldown=function(s,st,d) s.cooldown={st,d} end
   o.SetSwipeColor=function(s,r,g,b) s.swipe={r,g,b} end
   o.SetDesaturated=function(s,v) s.desat=v end

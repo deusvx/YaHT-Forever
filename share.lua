@@ -17,20 +17,13 @@ local L = YaHT.L
 -- (opening the page does not take it away); with the next version the list below is written afresh. So: whenever something new is
 -- made, add its page (as the list calls it) or its setting's key here.
 YaHT.newIn = {
-	version = "1.6.0",
-	-- (1.5.8 and 1.5.9 came out days before: their marks stay, and this version's join them)
+	version = "1.6.1",
 	pages = {
-		"bar/lonewolfpage",                   -- PET OUT: one choice, with or without its sound
-		"bar/lookpage",                       -- Match EllesmereUI
-		"alerts/aspectpage",                  -- the no-aspect warning: where it stays quiet, its size, its words
-		"alerts/procspage",                   -- Rapid Recuperation's switch
-		"alerts/procspage/recuppage",         -- Rapid Recuperation
-		"alerts/procspage/trueshotpage",      -- the reminder's words, and where it stays quiet
+		"alerts/hawkpage",                    -- a hawk that died loses its icon
+		"alerts/trackerpage",                 -- the shine when Improved Tracking is wasted
 	},
 	keys = {
-		"aspectnonesize", "aspectnonetext", "aspectnonecity", "aspectnoneflight", -- Aspect: the no-aspect warning
-		"trueshottext", "trueshotcity", "trueshotflight",                         -- Procs > Trueshot Aura
-		"recup", "euimatch", "euicolor", "lonewolfpetshow",                                                               -- Procs: Rapid Recuperation
+		"hawkdeath", "trackershine",
 	},
 }
 function YaHT:IsNew(kind, what)
@@ -43,21 +36,23 @@ function YaHT:IsNew(kind, what)
 end
 
 YaHT.news = {
-	version = "1.6.0",
+	version = "1.6.1",
 	lines = {
-		{"Lone Wolf", "PET OUT can come without its sound: Off, Words only, or Words and sound."},
-		{"Aspect", "The warnings are in three short cards now. Nothing works differently."},
+		{"Quick Shots", "The icon can come the moment your attack speed changes, not a shot later."},
+		{"Hawks", "A hawk that is killed loses its icon at once. The switch is on the Hawks page."},
+		{"Tracking wheel", "It shines gold when Improved Tracking is wasted: wrong tracking on a boss, or none at all."},
+		{"Fixes", "Plainsrunning no longer shows a huge number, and the bar goes when your target is dead."},
 	},
 	earlier = {
+		{version = "1.6.0", lines = {
+			{"Lone Wolf", "PET OUT can come without its sound: Off, Words only, or Words and sound."},
+			{"Aspect", "The warnings are in three short cards now. Nothing works differently."},
+		}},
 		{version = "1.5.9", lines = {
 			{"Lone Wolf", "Fixed: the talent was never recognised, so NO PET showed. It is found now and NO PET stays away."},
 			{"Lone Wolf look", "The silver scope bar is off to start with. It is still there under The bar > Lone Wolf."},
 			{"EllesmereUI", "New: one button gives the bar EllesmereUI's flat look, and another puts yours back."},
 			{"Border", "New choice for the bar: Thin line, a one pixel edge in any color."},
-		}},
-		{version = "1.5.8", lines = {
-			{"Marksmanship", "New icon: Rapid Recuperation, for the 15 seconds after your Serpent Sting."},
-			{"Quiet where safe", "The no-aspect and Trueshot Aura warnings stay away in cities, inns and on flights."},
 		}},
 	},
 }

@@ -82,10 +82,10 @@ local TAB_KEYS = {
 	weave = {"weave", "weavelook", "weavepos", "weavesize", "weavesmart", "weaveinsound", "weaveoutsound", "weavepoint", "weaverelpoint", "weavex", "weavey"},
 	feign = {"feign", "feignscale", "feigntime", "feignsound", "feigntargetcheck", "feignthreatcheck", "feigncolor",
 		"feignpoint", "feignrelpoint", "feignx", "feigny"},
-	tracker = {"tracker", "trackerpick", "trackersize", "trackerall", "trackerlayer", "trackerpolish", "trackerpoint", "trackerrelpoint", "trackerx", "trackery"},
+	tracker = {"tracker", "trackerpick", "trackersize", "trackerall", "trackerlayer", "trackerpolish", "trackershine", "trackerpoint", "trackerrelpoint", "trackerx", "trackery"},
 	pet = {"pet", "petlow", "petlowat", "petwhen", "petdead", "petidle", "petsound", "petpulse", "pettextsize",
 		"petpoint", "petrelpoint", "petx", "pety"},
-	hawk = {"hawksoundat", "hawk", "hawkmode", "hawkpos", "hawksize", "hawkalpha", "hawknumbers", "hawknumpos", "hawkempty", "hawkpolish", "hawkwarn",
+	hawk = {"hawksoundat", "hawk", "hawkmode", "hawkpos", "hawksize", "hawkalpha", "hawknumbers", "hawknumpos", "hawkempty", "hawkdeath", "hawkpolish", "hawkwarn",
 		"hawkpoint", "hawkrelpoint", "hawkx", "hawky", "hawkshape", "hawkglowcolor", "hawkown", "hawkownset",
 		"hawkiconsize", "hawkiconalpha", "hawkiconglow", "hawkiconpulse", "hawkiconsound", "hawkiconpolish"},
 	aspect = {"aspecthit", "aspectpackalert", "aspectcheetahalert", "aspectshoutsize", "aspectshoutpoint", "aspectshoutrelpoint", "aspectshoutx", "aspectshouty", "aspect", "aspectwhen", "aspectpos", "aspectsize", "aspectalpha", "aspectpolish", "aspectshape", "aspectwarnspeed", "aspectspeedalways",
@@ -1716,6 +1716,12 @@ function YaHT:CreateConfig()
 						order = 13.7,
 						disabled = hawkEachOff,
 					},
+					hawkdeath = {
+						name = L["Hide a hawk that died"],
+						desc = L["When a hawk is killed before its time is up, its icon goes at once. In a fight the game does the hiding, so the count and the sounds cannot follow."],
+						type = "toggle",
+						order = 13.8,
+					},
 					hawkwarn = {
 						name = L["Turn red below (seconds)"],
 						desc = L["The ring and the number turn red when a hawk has fewer seconds left than this. Summon Hawk shares its cooldown with Arcane Shot, so a red ring means: summon again before you spend it. 0 switches the red off."],
@@ -2400,7 +2406,7 @@ function YaHT:CreateConfig()
 		args.hawkcardtime = {name = L["Time"], type = "header", order = 5.5}
 		args.hawkcardmore = {name = L["Fine tuning"], type = "header", order = 8.9}
 		args.lookheader.hidden = true -- (the Fine tuning card holds what stood under "Look")
-		Tuck(args, "hawk", {"hawkpolish", "hawkalpha", "hawknumpos", "hawkempty", "hawkwarn", "hawkglowcolor",
+		Tuck(args, "hawk", {"hawkpolish", "hawkalpha", "hawknumpos", "hawkempty", "hawkdeath", "hawkwarn", "hawkglowcolor",
 			"hawksharednote", "hawkown", "hawkiconsize", "hawkiconalpha", "hawkiconglow", "hawkiconpulse", "hawkiconsound",
 			"hawkiconpolish"}, 9)
 	end
@@ -2747,6 +2753,17 @@ function YaHT:CreateConfig()
 						desc = L["A bevelled ring with fine edges and a shadow, like the polished hawk circles. Off: the standard flat look."],
 						type = "toggle",
 						order = 3.6,
+						disabled = function() return not YaHT.db.profile.tracker end,
+					},
+					trackershine = {
+						name = L["Shine when Improved Tracking is wasted"],
+						desc = L["Only for a hunter who has the Improved Tracking talent. On bosses: while your target is a boss and you do not track its kind, the button shines gold. On any target: the same on every enemy, and whenever you track nothing at all."],
+						type = "select",
+						order = 3.8,
+						values = {BOSS = L["On bosses"], ALWAYS = L["On any target"], OFF = L["Never"]},
+						sorting = {"BOSS", "ALWAYS", "OFF"},
+						get = function() local v = YaHT.db.profile.trackershine if v == true then return "BOSS" elseif not v then return "OFF" end return v end,
+						set = function(_, v) YaHT.db.profile.trackershine = v YaHT:ApplySettings() end,
 						disabled = function() return not YaHT.db.profile.tracker end,
 					},
 					trackerall = {

@@ -591,7 +591,8 @@ function Icon:OnUpdate(elapsed)
 	f.icon:SetAlpha(iconAlpha)
 	f.flash:SetAlpha(flash)
 	-- the seconds left as a number on the icon, for an icon that has that option
-	local number = not onCD and want > 0 and f.secondsLeft > 0 and not self.def.ownNumbers and p[self.key .. "numbers"] or false
+	-- (not for what has no time of its own: Plainsrunning showed "10000000" there, reported on CurseForge)
+	local number = not onCD and want > 0 and f.secondsLeft > 0 and not f.timeless and not self.def.ownNumbers and p[self.key .. "numbers"] or false
 	if number then
 		local n = math.ceil(f.secondsLeft)
 		if f.numShown ~= n then
@@ -660,6 +661,7 @@ function Icon:Start(noMana, startedAt, window, texture, quiet)
 	f.afterUse, f.endedAt = nil, nil
 	f.procStart = startedAt or GetTime()
 	f.window = window or self.def.window
+	f.timeless = nil -- (set by what has no time of its own: Plainsrunning)
 	f.drawnK = nil
 	if texture then f.icon:SetTexture(texture) end
 	f:Show()
@@ -716,7 +718,8 @@ function Icon:Apply()
 	f.timer:SetShown(not round) -- (a round icon's ring is its timer: no line under it)
 	f.track:SetShown(not round)
 	f.holder:SetSize(size + 2, size + 2)
-	f.cdText:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.max(9, math.floor(size * 0.45)), "OUTLINE")
+	f.cdSize = math.max(9, math.floor(size * 0.45))
+	f.cdText:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", f.cdSize, "OUTLINE")
 	f.drawnK = nil
 	self:SetIconSize(size)
 	f.timer:SetHeight(2)
@@ -841,6 +844,7 @@ function Icon:Create()
 	local textHolder = CreateFrame("Frame", nil, holder)
 	textHolder:SetAllPoints(holder)
 	textHolder:SetFrameLevel(holder:GetFrameLevel() + 6)
+	f.textHolder = textHolder
 	f.cdText = textHolder:CreateFontString(nil, "OVERLAY")
 	f.cdText:SetPoint("CENTER", holder, "CENTER", 0, 0)
 	f.cdText:SetTextColor(1, 1, 1)
@@ -1285,6 +1289,11 @@ local function OnRangedSwing(duration)
 			-- (kept for the record: what made it count as Quick Shots)
 			speed.why = string.format("next shot %.3fs = %.0f%% of normal %.3fs, real gap %s, by %s", duration, r * 100, base,
 				gap and string.format("%.3fs", gap) or "-", fastest == r and "the game's number" or "the gap")
+				if speed.eventHidden and now - speed.eventHidden < base * 2.5 then
+					speed.why = speed.why .. string.format("; a hidden speed change came %.2fs before this shot", now - speed.eventHidden)
+				else
+					speed.why = speed.why .. "; no speed change was told before this shot"
+				end
 		end
 		speed.lastQuick = now
 	elseif rel >= 0.9 then
@@ -1294,6 +1303,47 @@ local function OnRangedSwing(duration)
 		YaHT:Print(string.format("Quick Shots check: next shot %.3fs (%.0f%%), real gap %s, normal %.3fs%s -> %s",
 			duration, r * 100, rGap and string.format("%.3fs (%.0f%%)", gap, rGap * 100) or "-", base,
 			rapid and ", Rapid Fire up" or "", quickNow and "Quick Shots" or "not Quick Shots"))
+	end
+end
+
+-- Sooner than the next shot: the game says when your ranged speed changes (UNIT_RANGEDDAMAGE).
+-- In a fight, where the buff is hidden, the new speed is read a moment after that (so a Rapid
+-- Fire or Berserking cast is known first). Readable: Quick Shots shows at once. Hidden: only
+-- noted, to see whether the event could be used on its own.
+function speed.OnEvent()
+	local fighting = true
+	if UnitAffectingCombat then
+		local ok, f = pcall(UnitAffectingCombat, "player")
+		if ok and not IsSecret(f) then fighting = f and true or false end
+	end
+	if fighting then speed.eventAt = GetTime() speed.pending = speed.eventAt end -- (out of a fight the buff itself can be read)
+end
+function speed.Check(now)
+	if not speed.pending or now - speed.pending < 0.1 then return end
+	local at = speed.pending
+	speed.pending = nil
+	if not UnitRangedDamage then return end
+	local ok, s = pcall(UnitRangedDamage, "player")
+	if not ok or IsSecret(s) or type(s) ~= "number" or s <= 0.5 then
+		speed.eventHidden = at
+		if not speed.hiddenSaid and YaHT.Record then
+			speed.hiddenSaid = true
+			YaHT:Record("proc", "your ranged speed changed in a fight, but the game hides the new speed")
+		end
+		return
+	end
+	speed.eventHidden = nil
+	local char = YaHT.db and YaHT.db.char
+	local base = speed.base or speed.seed or (char and char.quickBase)
+	if not base or now < speed.otherUntil then return end
+	local r = s / base
+	local rapid = now < speed.rapidUntil
+	local rel = rapid and r / RF_RATIO or r
+	local quickNow = rel >= QUICK_MIN and rel <= QUICK_MAX
+	if not rapid and math.abs(r - RF_RATIO) < 0.02 then quickNow = false end
+	if quickNow and (not speed.fast or (speed.fastStart and now - speed.fastStart > QS_LENGTH)) then
+		speed.fast, speed.fromBuff, speed.fastStart, speed.lastQuick = true, false, at, now
+		speed.why = string.format("your ranged speed changed to %.3fs = %.0f%% of normal %.3fs, seen at once (before the next shot)", s, r * 100, base)
 	end
 end
 
@@ -1309,6 +1359,7 @@ local function CheckQuickShots()
 	local f = quick.frame
 	if not p.quickshots or not p.lock then quick:End() return end
 	local now = GetTime()
+	speed.Check(now)
 	local active, startedAt, length, icon = ReadQuickShots()
 	local source = "buff"
 	if active == nil and YaHT.debug and not quickHiddenSaid then
@@ -2006,7 +2057,7 @@ local function CheckPlains()
 	local f = racial.frame
 	if not f then return end
 	local function gone()
-		if plains.shown then plains.shown = nil racial:End() end
+		if plains.shown then plains.shown = nil f.timeless = nil racial:End() end
 		if f.stacks then f.stacks:Hide() end
 	end
 	if plains.tauren == nil then plains.tauren = IsTauren() end
@@ -2022,11 +2073,18 @@ local function CheckPlains()
 			if YaHT.Record then YaHT:Record("proc", "Plainsrunning seen: shown on the racial icon, stacks " .. tostring(stacks)) end
 		end
 	end
-	if not f.stacks and f.CreateFontString then
-		f.stacks = f:CreateFontString(nil, "OVERLAY")
-		f.stacks:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
-		f.stacks:SetPoint("BOTTOMRIGHT", f.holder or f, "BOTTOMRIGHT", -1, 2)
+	f.timeless = true
+	-- its stacks: the number in the middle of the icon, where a timed icon has its seconds, and drawn
+	-- above the icon's ring and shine (in a corner under them it could not be seen: CurseForge report)
+	local on2 = f.textHolder or f
+	if not f.stacks and on2.CreateFontString then
+		f.stacks = on2:CreateFontString(nil, "OVERLAY")
+		f.stacks:SetPoint("CENTER", f.holder or f, "CENTER", 0, 0)
 		f.stacks:SetTextColor(1, 1, 1)
+	end
+	if f.stacks and f.stacksSize ~= (f.cdSize or 12) then
+		f.stacksSize = f.cdSize or 12
+		f.stacks:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", f.stacksSize, "OUTLINE")
 	end
 	if f.stacks then
 		f.stacks:SetText(stacks > 0 and tostring(stacks) or "")
@@ -2767,9 +2825,9 @@ function YaHT:InitProcs()
 	-- buffs change rarely, so this one wakes on UNIT_AURA and only keeps
 	-- polling while Quick Shots is up (to catch its end)
 	quickWatch = NewWatcher("QuickShots", 0.2,
-		{{"UNIT_AURA", "player"}, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_SWING", {"UNIT_SPELLCAST_SUCCEEDED", "player"}},
+		{{"UNIT_AURA", "player"}, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_SWING", {"UNIT_SPELLCAST_SUCCEEDED", "player"}, {"UNIT_RANGEDDAMAGE", "player"}},
 		CheckQuickShots,
-		function() return quick.frame.proc or speed.fast or (speed.lookUntil and GetTime() < speed.lookUntil) end,
+		function() return quick.frame.proc or speed.fast or speed.pending or (speed.lookUntil and GetTime() < speed.lookUntil) end,
 		function(event, ...)
 			if event ~= "PLAYER_SWING" and event ~= "PLAYER_REGEN_ENABLED" then SeedSpeed() end
 			if event == "PLAYER_REGEN_ENABLED" then
@@ -2779,6 +2837,8 @@ function YaHT:InitProcs()
 				speed.lookUntil = GetTime() + 1.5
 			elseif event == "PLAYER_REGEN_DISABLED" then
 				quickHiddenSaid = false
+			elseif event == "UNIT_RANGEDDAMAGE" then
+				speed.OnEvent()
 			elseif event == "PLAYER_SWING" then
 				local duration, swingType = ...
 				if IsSecret(duration) or IsSecret(swingType) then return end

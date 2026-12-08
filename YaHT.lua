@@ -18,7 +18,7 @@ YaHT = select(2, ...)
 local L = YaHT.L
 -- Non-English locale tables only translate some strings; fall back to the key.
 setmetatable(L, {__index = function(t, k) return k end})
-YaHT.version = "1.6.0"
+YaHT.version = "1.6.1"
 
 ---------------------------------------------------------------------------
 -- API compatibility helpers
@@ -492,6 +492,12 @@ local function OnUpdate(self, elapsed)
 		if UnitExists then
 			local ok, has = pcall(UnitExists, "target")
 			if ok and not IsSecret(has) then gone = not has end
+		end
+		-- (nor at a dead target: seen with a dead boss still targeted after the fight, the bar winding
+		-- up on every stop)
+		if gone == false and UnitIsDead then
+			local ok, dead = pcall(UnitIsDead, "target")
+			if ok and not IsSecret(dead) and dead then gone = true end
 		end
 		if C_Spell and C_Spell.IsAutoRepeatSpell then
 			local ok, on = pcall(C_Spell.IsAutoRepeatSpell, AUTO_SHOT_ID)

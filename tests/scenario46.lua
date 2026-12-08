@@ -28,6 +28,14 @@ assert(not f.shown, "the bar came back on a stop")
 hasTarget = true
 ev.scripts.OnEvent(ev, "START_AUTOREPEAT_SPELL") run(1)
 assert(f.shooting and f.shown, "a new Auto Shot run should show the bar again")
+-- a dead target still targeted after the fight (seen in game: a dead boss, the bar going out of combat)
+local targetDead = false
+function UnitIsDead(u) if u == "target" then return targetDead end return false end
+run(2) assert(f.shown, "a living target: the bar stays")
+targetDead = true run(3.5)
+assert(not f.shooting and not f.shown, "a dead target means Auto Shot is over: the bar should go")
+moving = true run(1) moving = false run(2) assert(not f.shown, "and stay away when you stop")
+targetDead = false ev.scripts.OnEvent(ev, "START_AUTOREPEAT_SPELL") run(1) assert(f.shooting and f.shown)
 -- where the game answers itself: its "no" counts once it has been seen to say "yes"
 local auto = true
 C_Spell.IsAutoRepeatSpell = function(id) return auto end

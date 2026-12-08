@@ -30,6 +30,10 @@ assert(r.stacks and r.stacks.shown and r.stacks.txt == "2", "with its stacks: ".
 buffs[2].applications = 5 tell("UNIT_AURA", "player") run(0.3)
 assert(r.stacks.txt == "5" and r.proc, "the stacks follow")
 run(30) assert(r.proc, "it stays for as long as you have it")
+-- it has no time of its own: "Show seconds left" must not print a number for it (it showed 10000000)
+db.racialnumbers = true YaHT:ApplySettings() run(0.5)
+assert(not r.cdText.shown and not r.numShown, "no seconds for what has no time: "..tostring(r.cdText.txt))
+assert(r.stacks.shown and r.stacks.txt == "5", "the stacks stay, in the middle")
 -- a hidden buff among yours does not stop it being found; no error
 buffs = {SECRET, {name = SECRET, spellId = SECRET}, {name = "Plainsrunning", spellId = 990001, applications = 6, icon = "plains"}}
 tell("UNIT_AURA", "player") run(0.3) assert(r.proc and r.stacks.txt == "6")
